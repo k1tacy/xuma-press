@@ -1,0 +1,52 @@
+（本文件由 工具/build_data.py 生成，不要手改）
+
+二简字里字频最高的 300 个：两个字母加空格。每个字后面是它的编码，先对着打，熟了再打下面只有字的乱序版。
+验收：乱序版前 100 个字，每分钟 40 字以上。
+
+不 gb 在 hk 人 uu 个 uk 来 gx 为 zc 国 ne 到 fl 以 au 说 zx
+时 ki 就 yo 出 aa 会 ue 可 eo 也 be 你 tq 生 ps 而 ge 子 bz
+那 de 得 sk 于 gi 着 xn 下 jw 自 tz 之 zz 年 pf 过 iz 后 rg
+里 ke 用 sy 行 sx 所 rr 种 ro 成 fb 方 yu 经 cd 么 pa 去 ja
+法 zj 学 zq 如 co 都 jk 同 mg 现 em 动 ea 面 gm 起 jd 看 rn
+天 gf 分 td 还 gz 进 et 小 cx 其 hq 些 lv 主 we 样 ix 理 ek
+心 rx 她 cb 前 xs 开 gh 但 tk 因 nf 只 ot 想 in 实 wz 日 kv
+意 yr 无 ec 力 cl 它 wv 长 pc 把 fd 机 iq 十 eu 民 df 第 pd
+公 ta 已 di 工 ig 使 tg 明 ks 性 up 知 po 三 is 又 do 关 xf
+点 lo 正 gl 业 lx 外 ql 间 zk 由 ky 问 zo 很 sb 最 kh 重 pj
+并 xh 手 rs 向 uo 头 zf 文 yw 体 ti 美 xj 被 wd 利 rl 二 ee
+产 yp 或 fo 新 yi 己 dj 制 pm 身 ts 西 ex 斯 hr 月 sv 话 zr
+回 no 内 mu 表 er 化 tv 给 cu 世 hs 位 ty 次 xq 度 wh 门 zm
+任 tr 先 pv 海 zp 通 ds 教 jb 原 gu 提 fk 立 yl 及 aw 比 vb
+员 om 解 qs 水 as 名 qo 真 en 论 zu 处 vl 走 jz 义 wt 各 vo
+入 vr 几 qj 口 ov 条 vi 气 pq 题 kg 尔 qc 更 gk 别 oc 打 fe
+女 cv 变 yd 神 wk 总 xo 何 te 电 kd 数 xc 安 wc 少 cp 报 fa
+才 ip 结 cj 反 rd 目 nv 太 fw 务 vc 做 tj 必 rp 计 ze 管 pw
+市 ym 德 se 山 mv 金 vv 指 fv 区 ft 保 to 至 fz 队 bu 社 wj
+空 wi 决 xb 治 za 展 dh 马 am 司 bg 五 gd 基 hj 眼 nb 书 bb
+非 lf 则 ml 听 or 白 ub 即 ba 难 dt 且 nq 权 id 思 kr 王 ev
+式 fi 色 qd 记 zd 品 oo 住 tw 求 ga 边 cz 该 zy 规 jm 取 hd
+望 yc 确 gq 师 kp 观 dm 今 uw 院 bw 让 zl 争 qb 笑 pr 飞 bt
+风 qt 步 ln 收 ap 干 eg 言 yv 联 hx 持 fj 组 cn 车 fc 极 ia
+林 ii 服 sa 办 ct 议 zw 元 gg 英 hm 士 ju 夫 jf 准 xt 始 ca
+怎 pl 未 iw 台 ao 单 xk 具 nt 罗 mq 字 wb 爱 vq 备 vk 调 zs
+质 re 团 ni 花 ht 石 gv 整 io 离 ya 约 cs 示 fs 复 pk 究 wr
+线 cg 火 xv 精 xe 消 zn 器 oj 容 wu 九 rj 增 jx 写 qe 企 ul
+八 tu 吗 oa 包 sd 片 tp 委 rc 乎 px 查 ik 早 kz 农 qr 找 ff
+广 wg 显 kl 吧 od 李 ib 吃 op 六 yt 引 dk 号 oe 尽 dw 周 sj
+
+只有字的版本（乱序）：
+性其于比前 而笑原治权 世工表议找 即消确八出
+起广女题小 方海么得走 组美由步都 保进提总种
+反且二那数 里去经心服 英各具尽如 力务怎些夫
+气法目及自 利少极争想 至非又何时 正收在才式
+制周区行下 立内司十人 花师先林同 明员示口年
+号六点基书 眼己月很面 动因爱问它 决来吗门第
+今意被把就 重片入始最 到长样过该 几无向联义
+管乎度罗不 子新结质必 取听车未你 企风体给引
+也金农精言 持通增委团 干尔身究着 头理队院白
+五斯任机指 次她化德约 位条单做神 手边还教所
+调现名已整 计以使报记 李只安色三 品字真规天
+求则更写处 社个民望之 士思石公太 打知为日让
+学电后生变 复台文话可 线看容产用 山离早国回
+马别说主吃 成间查解火 元外关业器 西或展王包
+显水但并观 准飞实住论 分备会市办 空难开吧九

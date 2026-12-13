@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>徐码教程 · 动画</title>
+<style>
+/* 字体：有 字体/ 里的文件就用它们（渲染成片时必须有），没有就退回系统字体（只影响预览时的观感） */
+@font-face { font-family: "XumaSans"; font-weight: 400; src: url("字体/NotoSansSC-Regular.otf"); }
+@font-face { font-family: "XumaSans"; font-weight: 700; src: url("字体/NotoSansSC-Bold.otf"); }
+@font-face { font-family: "XumaMono"; font-weight: 400; src: url("字体/JetBrainsMono-Regular.ttf"); }
+@font-face { font-family: "XumaMono"; font-weight: 700; src: url("字体/JetBrainsMono-Bold.ttf"); }
+:root { --ink:#1f2328; --mute:#6e7781; --acc:#0969da; --ok:#1a7f37; --bad:#cf222e; --line:#c3ccd6;
+  --z折:#f6d8d8; --z横:#d8e8f8; --z竖:#d9f0d6; --z撇:#fbe8c4; --z点:#e7dcf6;
+  --sans:"XumaSans","Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC","SimSun-ExtB",sans-serif;
+  --mono:"XumaMono",Consolas,"DejaVu Sans Mono",Menlo,monospace; }
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#101418; overflow:hidden; font-family:var(--sans); }
+#wrap { position:absolute; inset:0 0 54px 0; display:flex; align-items:center; justify-content:center; }
+body.rec #wrap { inset:0; }
+#stage { width:1920px; height:1080px; position:relative; overflow:hidden; transform-origin:center center; flex:none;
+  background:linear-gradient(160deg,#fbfcfe 0%,#eef2f7 100%); color:var(--ink); }
+.el { position:absolute; will-change:transform,opacity; }
+code, .mono { font-family:var(--mono); }
+code { background:#e3e9f0; border-radius:10px; padding:0 12px; font-size:.92em; }
+b { color:var(--acc); }
+.sec { left:96px; top:44px; font-size:54px; font-weight:700; padding-left:24px; border-left:12px solid var(--acc); line-height:1.25; }
+#mark { position:absolute; right:44px; top:36px; font-size:28px; color:#8c959f; }
+.title { left:0; width:1920px; text-align:center; top:330px; font-size:120px; font-weight:700; letter-spacing:4px; }
+.subt { left:0; width:1920px; text-align:center; top:530px; font-size:52px; color:var(--mute); }
+.li { font-size:54px; line-height:1.4; padding-left:56px; }
+.li::before { content:""; position:absolute; left:8px; top:.52em; width:18px; height:18px; border-radius:50%; background:var(--acc); }
+.txt { line-height:1.5; }
+.card { border-radius:22px; padding:24px 34px; font-size:48px; line-height:1.5; }
+.card.提示 { background:#ddf4e4; border:3px solid #9ad5ab; }
+.card.注意 { background:#fff1d6; border:3px solid #f0c36d; }
+.card.信息 { background:#dfeeff; border:3px solid #9cc3f5; }
+/* 键盘 */
+.key { border:3px solid var(--line); border-radius:16px; }
+.key .kl { position:absolute; left:12px; top:4px; font-size:30px; color:#57606a; font-family:var(--mono); }
+.key .kv { position:absolute; left:0; right:0; bottom:8px; text-align:center; font-size:64px; line-height:1.15; }
+.khi { border:8px solid #e36209; border-radius:18px; background:rgba(255,211,61,.42); }
+.klab { font-size:34px; color:#57606a; white-space:nowrap; }
+/* 拆字 */
+.big { font-size:300px; line-height:1; text-align:center; }
+.rbox { background:#fff; border:3px solid var(--line); border-radius:22px; text-align:center; }
+.rbox .g { font-size:118px; line-height:164px; height:164px; }
+.rbox .g svg { height:128px; width:128px; vertical-align:middle; }
+.rcode { text-align:center; font:70px var(--mono); }
+.rcode .b { font-weight:700; }
+.rcode .s { color:#8c959f; }
+.rtag { text-align:center; font-size:30px; color:var(--mute); }
+.take { text-align:center; font:700 116px var(--mono); background:#fff; border:5px solid var(--acc); border-radius:22px; color:var(--acc); }
+.take.sm { color:var(--bad); border-color:var(--bad); font-weight:400; }
+.takecap { text-align:center; font-size:30px; color:var(--mute); white-space:nowrap; }
+.arrow { font-size:110px; color:#8c959f; }
+.lab { font-size:60px; color:var(--mute); }
+/* 候选窗 */
+.inp { background:#fff; border:3px solid var(--line); border-radius:16px 16px 0 0; padding:10px 30px; font:64px var(--mono); min-height:104px; }
+.cbox { background:#fff; border:3px solid var(--line); border-top:none; border-radius:0 0 16px 16px; padding:14px 30px; }
+.crow { font-size:52px; line-height:1.7; white-space:nowrap; }
+.crow .n { color:var(--mute); font:44px var(--mono); margin-right:22px; }
+.crow .c { color:#57606a; font-size:40px; margin-left:10px; }
+.crow .c svg { width:1em; height:1em; vertical-align:-0.14em; }
+.crow.sel { background:#e8f1fd; border-radius:12px; margin:0 -14px; padding:0 14px; }
+.out { font-size:112px; white-space:nowrap; }
+/* 表格、数字、条形 */
+.tr { display:flex; font-size:46px; line-height:1.45; border-bottom:2px solid #d0d7de; padding:11px 0; }
+.tr.hd { color:var(--mute); font-size:38px; border-bottom:4px solid #afb8c1; }
+.tr > div { padding:0 16px; }
+.num { font-size:190px; font-weight:700; color:var(--acc); line-height:1; }
+.numl { font-size:44px; color:var(--mute); }
+.barl { font-size:42px; line-height:70px; text-align:right; white-space:nowrap; }
+.bart { height:70px; background:#e3e9f0; border-radius:14px; }
+.barf { height:70px; background:var(--acc); border-radius:14px; transform-origin:left center; }
+.barv { font-size:46px; line-height:70px; font-weight:700; color:var(--acc); white-space:nowrap; }
+/* 字根卡、主根句 */
+.rcard { background:#fff; border:3px solid var(--line); border-radius:20px; text-align:center; }
+.rcard .g { font-size:96px; line-height:132px; height:132px; }
+.rcard .g svg { width:104px; height:104px; vertical-align:middle; }
+.rcard .c { font:52px var(--mono); }
+.rcard .c .s { color:var(--bad); }
+.rcard .p { font-size:28px; color:var(--mute); line-height:1.3; white-space:nowrap; }
+.verse { font-size:76px; font-weight:700; letter-spacing:10px; }
+.vkey { font:700 150px var(--mono); line-height:1; }
+.vit { text-align:center; }
+.vit svg { width:190px; height:190px; display:block; margin:0 auto; }
+.vit .t { font-size:150px; line-height:190px; height:190px; white-space:nowrap; }
+.vit .t svg { width:.8em; height:.8em; display:inline-block; vertical-align:middle; }
+.vit .cap { font-size:34px; color:#424a53; line-height:1.3; }
+.vit .cap i { font:30px var(--mono); color:var(--acc); font-style:normal; margin-left:8px; }
+.rl { font-size:52px; line-height:1.75; }
+.rl .h { color:var(--mute); font-size:38px; margin-right:14px; }
+.rl .r { white-space:nowrap; margin-right:22px; display:inline-block; }
+.rl .r svg { width:58px; height:58px; vertical-align:-10px; }
+.rl i { font:36px var(--mono); color:var(--acc); font-style:normal; margin-left:4px; }
+.rl i.x { color:var(--bad); font-weight:700; }
+/* 笔画图 */
+.sfig svg { display:block; }
+.sleg { font-size:44px; line-height:1.6; white-space:nowrap; }
+.sleg .chip { display:inline-block; width:34px; height:34px; border-radius:8px; margin-right:12px; vertical-align:-4px; }
+.sleg svg { width:54px; height:54px; vertical-align:-10px; }
+.sleg i { font:40px var(--mono); color:var(--mute); font-style:normal; margin-left:12px; }
+.badge { font-size:96px; font-weight:700; line-height:1; }
+.gcell { text-align:center; }
+.gcell svg { display:block; margin:0 auto; }
+.gcell .k { font:32px var(--mono); color:var(--acc); }
+.gcell .r { font-size:30px; color:#424a53; white-space:nowrap; }
+.gcell .r svg { display:inline-block; width:32px; height:32px; vertical-align:-6px; }
+/* 词组 */
+.wch { text-align:center; }
+.wch .g { font-size:150px; line-height:1.1; }
+.wch .f { font:60px var(--mono); letter-spacing:4px; color:#8c959f; }
+.wch .f b { color:var(--acc); }
+/* 字幕 */
+#sub { position:absolute; left:140px; right:140px; bottom:40px; text-align:center; font-size:50px; line-height:1.35; color:#fff; pointer-events:none; }
+#sub span { background:rgba(16,20,24,.84); border-radius:14px; padding:6px 28px; box-decoration-break:clone; -webkit-box-decoration-break:clone; }
+body.nosub #sub { display:none; }
+/* 控制条、目录、提词 */
+#ctl { position:absolute; left:0; right:0; bottom:0; height:54px; background:#1b2128; color:#d0d7de; display:flex; align-items:center; gap:10px; padding:0 14px; font-size:14px; }
+body.rec #ctl { display:none; }
+#ctl button, #ctl select { font:inherit; background:#2d3540; color:#d0d7de; border:1px solid #444c56; border-radius:6px; padding:5px 11px; cursor:pointer; }
+#ctl input[type=range] { flex:1; }
+#ctl .t { font-family:Consolas,monospace; min-width:110px; text-align:center; }
+#index { position:absolute; inset:0; background:#f6f8fa; color:#1f2328; padding:40px 60px; overflow:auto; }
+#index a { display:block; font-size:22px; padding:10px 0; color:#0969da; text-decoration:none; }
+#index .m { color:#6e7781; font-size:15px; }
+#tele { position:absolute; left:0; right:0; bottom:54px; background:rgba(16,20,24,.96); color:#fff; display:none; padding:18px 40px 20px; }
+#tele .bar { height:8px; background:#30363d; border-radius:4px; overflow:hidden; margin-bottom:12px; }
+#tele .bar div { height:100%; background:#f0883e; width:0; }
+#tele .cur { font-size:34px; line-height:1.5; }
+#tele .nxt { font-size:20px; line-height:1.5; color:#8b949e; margin-top:8px; }
+#tele .info { font-size:15px; color:#8b949e; margin-top:8px; }
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage"><div id="mark"></div><div id="sub"></div></div></div>
+<div id="tele"><div class="bar"><div id="tbar"></div></div><div class="cur" id="tcur"></div><div class="nxt" id="tnxt"></div><div class="info" id="tinfo"></div></div>
+<div id="ctl">
+  <button id="bplay">播放</button>
+  <button id="bprev" title="上一句（←）">◀</button>
+  <button id="bnext" title="下一句（→）">▶</button>
+  <span class="t" id="ttime">0:00 / 0:00</span>
+  <input type="range" id="seek" min="0" max="1000" value="0">
+  <select id="speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select>
+  <button id="bsub" title="开关字幕（S）">字幕</button>
+  <button id="btele" title="提词：下方显示整句旁白和这一句剩余的时间，照着它录音">提词</button>
+  <button id="baudio" title="选一个配音文件，和动画一起播放">配音…</button>
+  <button id="btap" title="对轴：对着配音，每念完一句按一下回车，得到每一句的真实时长">对轴</button>
+  <button id="bfull" title="全屏（F）">全屏</button>
+  <input type="file" id="faudio" accept="audio/*" style="display:none">
+</div>
+<div id="index" style="display:none"></div>
+<script src="输出/数据.js"></script>
+<script src="输出/目录.js"></script>
+<script>
+'use strict';
+(function () {
+const Q = new URLSearchParams(location.search);
+const LESSON = Q.get('课') !== null ? Q.get('课') : Q.get('n');
+const D = window.XUMA_VDATA;
+const $ = s => document.querySelector(s);
+const stage = $('#stage');
+const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+// 行内标记：`代码`、**加粗**、\n 换行
+const rich = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\\n/g, '<br>');
+const ZC = { '折': 'var(--z折)', '横': 'var(--z横)', '竖': 'var(--z竖)', '撇': 'var(--z撇)', '点': 'var(--z点)' };
+const ZD = { '折': '#b93a32', '横': '#1f6fb2', '竖': '#2e7d4f', '撇': '#b0700c', '点': '#7b3fa0' };
+const SPLIT = ['#d1495b', '#1f78b4', '#2e8b57', '#d68910', '#7d3c98', '#5a6570'];
+const cap = c => c[0].toUpperCase() + c.slice(1);
+const px = v => v + 'px';
+
+function loadScript(src) {
+  return new Promise(res => { const s = document.createElement('script'); s.src = src; s.onload = () => res(true); s.onerror = () => res(false); document.head.appendChild(s); });
+}
+
+// ───────── 没选课：列出目录 ─────────
+if (LESSON === null) {
+  const idx = $('#index');
+  idx.style.display = '';
+  $('#ctl').style.display = 'none';
+  const list = window.XUMA_VINDEX || [];
+  idx.innerHTML = '<h1>徐码教程 · 动画</h1><p class="m">点一课开始看。空格播放/暂停，← → 上一句/下一句，S 开关字幕，F 全屏。</p>' +
+    list.map(x => `<a href="?课=${x.id}">第 ${x.id} 课　${esc(x.title)}　<span class="m">${Math.floor(x.total / 60)} 分 ${Math.round(x.total % 60)} 秒，${x.cues} 句</span></a>`).join('') +
+    (list.length ? '' : '<p>没有找到 输出/目录.js。请先在仓库根目录运行 <code>python 工具/build_video.py</code>。</p>');
+  return;
+}
+
+// ───────── 字形：字根有的用字体，有的照着例字画 ─────────
+function svgStrokes(paths, groups, opt) {
+  // groups: [{on:[笔画序号或[序号,'<'|'>',x]], color}]；没分到组的笔画用 opt.rest 的颜色（不给就不画）
+  opt = opt || {};
+  const used = new Set();
+  let body = '';
+  const half = (d, side, x, color, cls) => {
+    const id = 'c' + (side === '<' ? 'l' : 'r') + x;
+    const r = side === '<' ? [-300, x + 300] : [x, 1600];
+    return `<clipPath id="${id}"><rect x="${r[0]}" y="-300" width="${r[1]}" height="1500"/></clipPath><path class="${cls}" d="${d}" fill="${color}" clip-path="url(#${id})"/>`;
+  };
+  groups.forEach((g, gi) => g.on.forEach(it => {
+    if (typeof it === 'number') { used.add(it); body += `<path class="g${gi} s${it}" d="${paths[it]}" fill="${g.color}"/>`; }
+    else { used.add(it[0]); body += half(paths[it[0]], it[1], it[2], g.color, `g${gi} s${it[0]}`); }
+  }));
+  let rest = '';
+  if (opt.rest) paths.forEach((d, i) => { if (!used.has(i)) rest += `<path d="${d}" fill="${opt.rest}"/>`; });
+  let view = '0 0 1024 1024';
+  if (opt.crop) {
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    groups.forEach(g => g.on.forEach(it => {
+      const i = typeof it === 'number' ? it : it[0];
+      const n = (paths[i].match(/-?\d+(\.\d+)?/g) || []).map(Number);
+      for (let k = 0; k + 1 < n.length; k += 2) {
+        let x = n[k];
+        if (typeof it !== 'number') x = it[1] === '<' ? Math.min(x, it[2]) : Math.max(x, it[2]);
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, n[k + 1]); y1 = Math.max(y1, n[k + 1]);
+      }
+    }));
+    const side = Math.max(x1 - x0, y1 - y0) + 80, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    view = `${Math.round(cx - side / 2)} ${Math.round(900 - cy - side / 2)} ${Math.round(side)} ${Math.round(side)}`;
+  }
+  return `<svg viewBox="${view}"><g transform="scale(1,-1) translate(0,-900)">${rest}${body}</g></svg>`;
+}
+// 一个字根的样子：有图样的画出来（只画它自己的几笔），否则直接用字符
+function tok(t, color) {
+  const sh = D.shapes[t];
+  if (sh) return svgStrokes(D.strokes[sh.h].p, [{ on: sh.on, color: color || '#1f2328' }], { crop: true });
+  if (t[0] === '{') return `<span style="font-size:.42em">${esc((D.roots[t] || {}).n || t)}</span>`;
+  return esc(t);
+}
+// 例字里标出某个字根：深色的是字根，浅色的是其余部分
+function tokInHost(t, color) {
+  const sh = D.shapes[t];
+  if (!sh) return tok(t, color);
+  return svgStrokes(D.strokes[sh.h].p, [{ on: sh.on, color: color || '#1f2328' }], { rest: '#c9d1d9' });
+}
+const codeOf = t => (D.roots[t] || {}).c || '??';
+
+// 取码：返回 [{ch, big, from, why}]
+function takeCode(roots) {
+  const f = roots.map(codeOf), n = f.length, out = [];
+  const B = (i, why) => out.push({ ch: f[i][0].toUpperCase(), big: true, from: i, why });
+  const S = (i, why) => out.push({ ch: f[i][1], big: false, from: i, why });
+  if (n === 1) { B(0, '大码'); S(0, '小码'); return out; }
+  if ('uv'.includes(f[0][1])) {
+    if (n >= 4) { B(0, '第一个'); B(1, '第二个'); B(n - 2, '倒数第二个'); B(n - 1, '最后一个'); }
+    else { for (let i = 0; i < n; i++) B(i, i === 0 ? '第一个' : i === n - 1 ? '最后一个' : '第二个'); S(n - 1, '末根的小码'); }
+  } else if (n >= 3) { B(0, '第一个'); B(1, '第二个'); B(n - 1, '最后一个'); S(0, '首根的小码'); }
+  else { B(0, '第一个'); B(1, '第二个'); S(1, '末根的小码'); S(0, '首根的小码'); }
+  return out;
+}
+
+// ───────── 编译：把时间轴变成一批有出入场时间的元素 ─────────
+const RECS = [];            // {el, t0, t1, from, d, update, dyn}
+let CUES = [], TOTAL = 0, CAPS = [];
+let SC = {};                // 当前场景里的状态（要点排到第几行、表格画到哪、当前的拆字……）
+function add(el, t0, from, d) {
+  el.classList.add('el');
+  el.style.display = 'none';
+  stage.appendChild(el);
+  const r = { el, t0, t1: Infinity, from: from || { y: 34 }, d: d === undefined ? 0.45 : d };
+  RECS.push(r);
+  return r;
+}
+function mk(cls, html, css) {
+  const e = document.createElement('div');
+  if (cls) e.className = cls;
+  if (html !== undefined) e.innerHTML = html;
+  if (css) Object.assign(e.style, css);
+  return e;
+}
+function clearScene(t, keepSec) {
+  // 还开着的元素到 t 为止；排在 t 以后才出场的（上一句没演完的）干脆不出场
+  RECS.forEach(r => { if (r.t1 === Infinity && !(keepSec && r.sec)) r.t1 = r.t0 < t ? t : -1; });
+  SC = {};
+}
+const num = (v, dflt) => v === undefined ? dflt : +v;
+
+const OPS = {
+  清(o, t) { clearScene(t, true); return 0.3; },
+  停() {}, 核() {},
+  标题(o, t) {
+    add(mk('title', rich(o.a[0])), t, { y: 50 }, 0.6);
+    if (o.a[1]) add(mk('subt', rich(o.a[1])), t + 0.5);
+  },
+  点(o, t) {
+    if (SC.liy === undefined) { SC.liy = num(o.k.y, 190); SC.lix = num(o.k.x, 150); }
+    const fs = num(o.k.字号, 54), lines = o.a[0].split('\\n').length;
+    add(mk('li', rich(o.a[0]), { left: px(SC.lix), top: px(SC.liy), width: px(num(o.k.w, 1620)), fontSize: px(fs) }), t, { x: -40 });
+    SC.liy += Math.round(lines * fs * 1.4 + num(o.k.行距, 36));        // 下一条从这里开始；一条里用 \n 换行的按行数让出位置
+  },
+  字(o, t) {
+    add(mk('txt', rich(o.a[0]), { left: px(num(o.k.x, 150)), top: px(num(o.k.y, 780)), width: px(num(o.k.w, 1620)), fontSize: px(num(o.k.字号, 48)),
+      color: o.k.色 || '', textAlign: o.k.齐 === '中' ? 'center' : 'left' }), t);
+  },
+  框(o, t) {
+    add(mk('card ' + (o.k.色 || '信息'), rich(o.a[0]), { left: px(num(o.k.x, 150)), top: px(num(o.k.y, 740)), width: px(num(o.k.w, 1620)), fontSize: o.k.字号 ? px(+o.k.字号) : '' }), t, { y: 30 });
+  },
+  数(o, t) {
+    const x = num(o.k.x, 150), y = num(o.k.y, 250);
+    add(mk('num', esc(o.a[0]), { left: px(x), top: px(y) }), t, { scale: 0.6 });
+    add(mk('numl', rich(o.a[1] || ''), { left: px(x + 6), top: px(y + 205), width: px(num(o.k.w, 560)) }), t + 0.3);
+  },
+  条(o, t) {
+    const n = SC.bar = (SC.bar || 0) + 1;
+    const x = num(o.k.x, 150), y = num(o.k.y, 250) + (n - 1) * 112, lw = num(o.k.标宽, 620), bw = num(o.k.w, 820), v = parseFloat(o.a[1]);
+    add(mk('barl', rich(o.a[0]), { left: px(x), top: px(y), width: px(lw) }), t, { x: -30 });
+    add(mk('bart', '', { left: px(x + lw + 30), top: px(y), width: px(bw) }), t, {});
+    add(mk('barf', '', { left: px(x + lw + 30), top: px(y), width: px(bw * v / 100) }), t + 0.2, { sx: 0.001 }, 0.9);
+    add(mk('barv', esc(o.a[2] || o.a[1]), { left: px(x + lw + 30 + bw * v / 100 + 20), top: px(y) }), t + 0.9);
+  },
+  表头(o, t) {
+    const cells = o.a[0].split('|');
+    const cols = o.k.宽 ? o.k.宽.split(':').map(Number) : cells.map(() => 1);
+    const tot = cols.reduce((a, b) => a + b, 0);
+    SC.tb = { x: num(o.k.x, 150), y: num(o.k.y, 200), w: num(o.k.w, 1620), cols: cols.map(c => c / tot), 字号: o.k.字号, rh: num(o.k.行高, 92) };
+    OPS.行(Object.assign({}, o, { hd: true }), t);
+  },
+  行(o, t) {
+    const T = SC.tb; if (!T) throw new Error('「行」前面要先有「表头」');
+    const cells = o.a[0].split('|');
+    const e = mk('tr' + (o.hd ? ' hd' : ''), cells.map((c, i) => `<div style="width:${(T.cols[i] * 100).toFixed(2)}%">${rich(c)}</div>`).join(''),
+      { left: px(T.x), top: px(T.y), width: px(T.w), fontSize: !o.hd && T.字号 ? px(T.字号) : '' });
+    add(e, t, o.hd ? {} : { x: -30 });
+    T.y += o.hd ? 80 : T.rh;
+  },
+  // 键盘。显示=区（只上色）、主根、一简、空
+  键盘(o, t) {
+    const show = o.k.显示 || '主根';
+    const kw = num(o.k.键宽, 132), gap = 13, kh = num(o.k.键高, 150);
+    const x = num(o.k.x, (1920 - (10 * kw + 9 * gap)) / 2), y = num(o.k.y, 230);
+    const rects = {};
+    ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].forEach((row, ri) => {
+      row.split('').forEach((k, i) => {
+        const ki = D.keys[k];
+        const left = x + [0, 0.33, 0.83][ri] * kw + i * (kw + gap), top = y + ri * (kh + gap);
+        const mid = show === '一简' ? esc(D.jian1[k] || '') : show === '主根' ? (ki.v ? esc(ki.v) : '') : '';
+        const e = mk('key', `<div class="kl">${k.toUpperCase()}</div><div class="kv" style="font-size:${Math.round(kh * 0.43)}px">${mid}</div>`,
+          { left: px(left), top: px(top), width: px(kw), height: px(kh), background: show === '空' ? '#fff' : ZC[ki.z] });
+        add(e, t + 0.012 * (ri * 10 + i), { y: 18 }, 0.35);
+        rects[k] = { left, top, kw, kh };
+      });
+    });
+    SC.kbd = rects;
+  },
+  亮(o, t, cue) {
+    const rects = SC.kbd; if (!rects) throw new Error('「亮」前面要先有「键盘」');
+    const keys = o.a[0].toLowerCase().split('');
+    const step = num(o.k.间隔, keys.length > 1 ? Math.min(0.5, Math.max(0.12, (cue.dur - 0.8) / keys.length)) : 0);
+    keys.forEach((k, i) => {
+      const r = rects[k]; if (!r) throw new Error('没有 ' + k + ' 这个键');
+      const rec = add(mk('khi', '', { left: px(r.left - 5), top: px(r.top - 5), width: px(r.kw + 10), height: px(r.kh + 10) }), t + i * step, { scale: 1.25 }, 0.3);
+      if (o.k.留 !== undefined) rec.t1 = t + i * step + (+o.k.留);
+      else if (!o.a.includes('保持')) rec.t1 = cue.t0 + cue.dur;       // 默认只亮到这一句结束；写了「保持」就一直亮到清屏
+    });
+    const label = o.a.slice(1).filter(x => x !== '保持')[0];
+    if (label) {
+      const r0 = rects[keys[0]];
+      const rec = add(mk('klab', rich(label), { left: px(r0.left), top: px(r0.top - 56) }), t);
+      if (!o.a.includes('保持')) rec.t1 = cue.t0 + cue.dur;
+    }
+  },
+  歌(o, t, cue) {
+    const zones = [['折', 'ABCD', '丝耳女尸'], ['横', 'EFGHIJ', '王手石草木土'], ['竖', 'KLMNO', '日虫山目口'], ['撇', 'PQRSTUV', '竹鱼禾月人心金'], ['点', 'WXYZ', '宝火言水']];
+    const step = num(o.k.间隔, Math.max(0.6, (cue.dur - 0.5) / 5));
+    zones.forEach((z, i) => {
+      const y = num(o.k.y, 215) + i * 132;
+      add(mk('', `<span style="display:inline-block;width:170px;font-size:56px;font-weight:700;color:${ZD[z[0]]}">${z[0]}</span>` +
+        `<span style="display:inline-block;width:420px;font:52px var(--mono);color:#57606a;letter-spacing:8px">${z[1]}</span>` +
+        `<span style="font-size:84px;font-weight:700;letter-spacing:14px">${z[2]}</span>`,
+        { left: px(num(o.k.x, 190)), top: px(y), width: '1560px', background: ZC[z[0]], borderRadius: '20px', padding: '8px 30px', whiteSpace: 'nowrap' }), t + i * step, { x: -60 });
+    });
+  },
+  // 拆字演示。「拆 好」出字；「拆.根」「拆.码」「拆.取」一步一步演；「拆 好 全」一次演完
+  拆(o, t) {
+    const ch = o.a[0], c = D.chars[ch];
+    if (!c) throw new Error('数据里没有「' + ch + '」');
+    const roots = c.s, n = roots.length;
+    const y = num(o.k.y, 215), x = num(o.k.x, 110);
+    const bw = Math.min(230, Math.floor((1920 - x - 470 - 90) / n) - 24);
+    SC.split = { ch, roots, x, y, bw, x0: x + 470, n };
+    add(mk('big', esc(ch), { left: px(x), top: px(y + 6), width: '330px' }), t, { scale: 0.7 });
+    if (o.a[1] === '全') {
+      const a = OPS['拆.根'](o, t + 0.8);
+      const b = OPS['拆.码'](o, t + 0.8 + a + 0.4);
+      OPS['拆.取'](o, t + 0.8 + a + 0.4 + b + 0.6);
+    }
+  },
+  '拆.根'(o, t) {
+    const S = SC.split; if (!S) throw new Error('「拆.根」前面要先有「拆」');
+    add(mk('arrow', '→', { left: px(S.x + 340), top: px(S.y + 52) }), t, { x: -30 });
+    S.roots.forEach((r, i) => {
+      const left = S.x0 + i * (S.bw + 24);
+      add(mk('rbox', `<div class="g">${tok(r)}</div>`, { left: px(left), top: px(S.y), width: px(S.bw), height: '170px' }),
+        t + 0.3 + i * 0.4, { x: -(left - S.x - 100), scale: 0.6 }, 0.55);
+    });
+    return 0.3 + S.n * 0.4;
+  },
+  '拆.码'(o, t) {
+    const S = SC.split; if (!S) throw new Error('「拆.码」前面要先有「拆」');
+    S.roots.forEach((r, i) => {
+      const c = codeOf(r), left = S.x0 + i * (S.bw + 24);
+      const kind = c[1] === 'v' ? '首主根' : c[1] === 'u' ? '第二主根' : '副根';
+      add(mk('rcode', `<span class="b">${c[0].toUpperCase()}</span><span class="s">${c[1]}</span>`, { left: px(left), top: px(S.y + 185), width: px(S.bw) }), t + i * 0.35);
+      add(mk('rtag', kind, { left: px(left), top: px(S.y + 275), width: px(S.bw) }), t + i * 0.35 + 0.15);
+    });
+    return S.n * 0.35;
+  },
+  '拆.取'(o, t) {
+    const S = SC.split; if (!S) throw new Error('「拆.取」前面要先有「拆」');
+    const code = takeCode(S.roots);
+    const w = 150, gap = 26, x0 = S.x0, y = S.y + 370;
+    add(mk('lab', '取码', { left: px(S.x + 90), top: px(y + 40) }), t);
+    code.forEach((c, i) => {
+      add(mk('take' + (c.big ? '' : ' sm'), esc(c.ch), { left: px(x0 + i * (w + gap)), top: px(y), width: px(w), height: '170px', lineHeight: '158px' }), t + 0.3 + i * 0.5, { y: -150, scale: 0.6 }, 0.5);
+      add(mk('takecap', esc(c.why), { left: px(x0 + i * (w + gap) - 40), top: px(y + 180), width: px(w + 80) }), t + 0.5 + i * 0.5);
+    });
+    return 0.3 + code.length * 0.5;
+  },
+  // 候选窗：逐个敲字母，然后出候选。候选来自词库（数据里按编码存好了）；「候 xx 上屏」把第一个候选打出去；「选=2」选第二个
+  候(o, t) {
+    const keys = o.a[0], list = D.cands[o.k._key] || [];
+    if (!list.length) throw new Error('数据里没有编码 ' + keys + ' 的候选');
+    const x = num(o.k.x, 330), y = num(o.k.y, 230), w = num(o.k.w, 1260), ks = num(o.k.键速, 0.38);
+    add(mk('inp', '', { left: px(x), top: px(y), width: px(w) }), t, {});
+    keys.split('').forEach((k, i) => add(mk('mono', esc(k), { left: px(x + 34 + i * 40), top: px(y + 10), fontSize: '64px' }), t + 0.3 + i * ks, { y: -20 }, 0.2));
+    const tilde = it => it[0].indexOf('~') > 0;       // 联想出来的候选：字后面带 ~ 和还要再打的字母
+    const t2 = t + 0.3 + keys.length * ks + 0.2;
+    const sel = num(o.k.选, 1);
+    const cm = c => !c ? '' : typeof c === 'string' ? esc(c) : '〔' + c.r.map(r => tok(r, '#57606a')).join('') + '・' + esc(c.f) + '・' + esc(c.s) + '〕';
+    add(mk('cbox', list.map((it, i) => `<div class="crow${i === sel - 1 ? ' sel' : ''}"${tilde(it) ? ' style="color:#8c959f"' : ''}><span class="n">${i + 1}.</span>${esc(it[0])}<span class="c">${cm(it[1])}</span></div>`).join(''),
+      { left: px(x), top: px(y + 104), width: px(w) }), t2, { y: -20 });
+    if (o.a.includes('上屏')) {
+      const t3 = t2 + num(o.k.等, 1.1);
+      add(mk('out', esc(list[sel - 1][0]), { left: px(x + 40), top: px(y + 104 + list.length * 90 + 70) }), t3, { y: -160, scale: 0.5 }, 0.5);
+      add(mk('klab', sel === 1 ? (keys.length >= 4 && keys[0] !== '`' ? '满四码，自动上屏' : '按空格') : sel === 2 ? '按 ;' : "按 '", { left: px(x + 40), top: px(y + 104 + list.length * 90 + 20) }), t3 - 0.2);
+    }
+  },
+  // 字根卡：一排字根，每个带编码；「根卡 子 大 寸」；注=读音 时在下面标读音
+  根卡(o, t, cue) {
+    const toks = o.a, n = toks.length;
+    const w = num(o.k.宽, Math.min(210, Math.floor(1700 / n) - 20)), gap = 20;
+    const x0 = num(o.k.x, (1920 - (n * w + (n - 1) * gap)) / 2), y = num(o.k.y, 250);
+    const step = num(o.k.间隔, Math.min(0.5, Math.max(0.15, (cue.dur - 1) / n)));
+    toks.forEach((tk, i) => {
+      const r = D.roots[tk]; if (!r) throw new Error('数据里没有字根 ' + tk);
+      const c = r.c, note = o.k.注 === '读音' ? (r.p || '') : o.k.注 === '名' ? (r.n && r.n !== tk ? r.n : '') : '';
+      add(mk('rcard', `<div class="g">${tok(tk)}</div><div class="c">${c[0].toUpperCase()}<span class="s">${c[1]}</span></div><div class="p">${esc(note) || '&nbsp;'}</div>`,
+        { left: px(x0 + i * (w + gap)), top: px(y), width: px(w), paddingBottom: '8px' }), t + i * step, { y: 30, scale: 0.8 }, 0.4);
+    });
+  },
+  // 主根句：一个键的口诀主根句，每个字画出它代表的那几笔
+  主根句(o, t, cue) {
+    const k = o.a[0].toLowerCase(), V = D.verses[k]; if (!V) throw new Error('数据里没有 ' + k + ' 键的主根句');
+    const zone = D.keys[k].z, y = num(o.k.y, 190);
+    add(mk('vkey', k.toUpperCase(), { left: '130px', top: px(y), color: ZD[zone] }), t, { scale: 0.6 });
+    add(mk('verse', esc(V.m), { left: '300px', top: px(y + 22) }), t + 0.2, { x: -30 });
+    // 一个名字代表好几个形状的（比如「顺折」是五种折笔），格子按形状的个数加宽
+    const n = V.items.length, units = V.items.map(it => it.host || it.shapes.length < 2 ? 1 : 0.4 + 0.55 * it.shapes.length);
+    const w = Math.min(250, Math.floor(1680 / units.reduce((a, b) => a + b, 0)));
+    const step = num(o.k.间隔, Math.min(0.9, Math.max(0.3, (cue.dur - 1.2) / n)));
+    let x = 120;
+    V.items.forEach((it, i) => {
+      let pic;
+      const wi = Math.round(w * units[i]);
+      if (it.host) pic = svgStrokes(D.strokes[it.host].p, [{ on: it.on, color: ZD[zone] }], { rest: '#c9d1d9' });
+      else pic = `<div class="t" style="color:${ZD[zone]}${it.shapes.length > 1 ? ';font-size:' + Math.min(150, Math.floor(wi * 0.86 / it.shapes.length)) + 'px;letter-spacing:6px' : ''}">${it.shapes.map(s => tok(s, ZD[zone])).join('')}</div>`;
+      add(mk('vit', `${pic}<div class="cap">${esc(it.name)}<i>${it.codes}</i></div>`, { left: px(x), top: px(y + 210), width: px(wi) }), t + 0.6 + i * step, { y: 30 }, 0.4);
+      x += wi;
+    });
+  },
+  // 副根句：一个键的副根，按常用程度排，带小码
+  副根句(o, t) {
+    const k = o.a[0].toLowerCase(), V = D.verses[k];
+    const zone = D.keys[k].z, y = num(o.k.y, 660);
+    const html = `<span class="h">${k.toUpperCase()} 键的副根</span>` + V.subs.map(s =>
+      `<span class="r">${tok(s.t)}<i${s.x ? ' class="x"' : ''}>${s.c[1]}</i></span>`).join('');
+    add(mk('rl', html, { left: '130px', top: px(y), width: '1660px', borderTop: '4px solid ' + ZD[zone], paddingTop: '14px' }), t, { y: 30 });
+  },
+  // 笔画图：一个字，按字根给笔画上色。逐根：一个字根一个字根地出现；分=1-5/6-11 名=音/十：换一种分法（用来演示错误的拆法）；错：打叉
+  笔(o, t, cue) {
+    const ch = o.a[0], S = D.strokes[ch]; if (!S) throw new Error('笔画数据里没有「' + ch + '」（在 工具/笔画分组.tsv 里加上它）');
+    const size = num(o.k.大, 520), x = num(o.k.x, (1920 - size) / 2 - (o.k.图例 === '无' ? 0 : 260)), y = num(o.k.y, 190);
+    let groups, names;
+    if (o.k.分) {
+      groups = o.k.分.split('/').map(g => g.split(',').reduce((a, p) => { const m = p.split('-').map(Number); if (m.length === 2) { for (let i = m[0]; i <= m[1]; i++) a.push(i - 1); } else a.push(m[0] - 1); return a; }, []));
+      names = (o.k.名 || '').split('/');
+    } else {
+      groups = S.g;
+      names = D.chars[ch].s;
+    }
+    const svg = svgStrokes(S.p, groups.map((g, i) => ({ on: g, color: SPLIT[i % SPLIT.length] })));
+    const e = mk('sfig', svg);
+    e.querySelector('svg').setAttribute('width', size); e.querySelector('svg').setAttribute('height', size);
+    Object.assign(e.style, { left: px(x), top: px(y) });
+    const rec = add(e, t, { scale: 0.9 }, 0.3);
+    const seq = o.a.includes('逐根');
+    const per = seq ? Math.min(1.4, Math.max(0.5, (cue.dur - 0.8) / groups.length)) : 0;
+    if (seq) {
+      // 每个字根在自己的时刻出现；同一个字根里的笔画按笔顺一笔一笔出
+      const paths = groups.map((g, gi) => Array.from(e.querySelectorAll('.g' + gi)));
+      const end = t + 0.3 + groups.length * per + 0.3;
+      rec.dyn = [t, end];
+      rec.update = tt => paths.forEach((ps, gi) => ps.forEach((p, si) => {
+        const st = t + 0.3 + gi * per + si * Math.min(0.12, per * 0.7 / ps.length);
+        p.style.opacity = Math.max(0, Math.min(1, (tt - st) / 0.14)).toFixed(3);
+      }));
+    }
+    if (o.k.图例 !== '无') {
+      names.forEach((nm, i) => {
+        const isTok = !o.k.分;
+        const label = isTok ? `${tok(nm, SPLIT[i % SPLIT.length])}<i>${cap(codeOf(nm))}</i>` : esc(nm);
+        add(mk('sleg', `<span class="chip" style="background:${SPLIT[i % SPLIT.length]}"></span><span style="font-size:60px;color:${SPLIT[i % SPLIT.length]}">${label}</span>`,
+          { left: px(x + size + 50), top: px(y + 60 + i * 96) }), t + (seq ? 0.3 + i * per : 0.2), { x: -20 }, 0.3);
+      });
+    }
+    if (o.a.includes('错')) add(mk('badge', '✗', { left: px(x + size - 70), top: px(y - 10), color: 'var(--bad)' }), t + 0.5, { scale: 2 }, 0.3);
+    if (o.a.includes('对')) add(mk('badge', '✓', { left: px(x + size - 70), top: px(y - 10), color: 'var(--ok)' }), t + 0.5, { scale: 2 }, 0.3);
+  },
+  // 图集：一排（或几排）字的拆分图，下面是字根和全码
+  图集(o, t, cue) {
+    const chars = Array.from(o.a[0]), per = num(o.k.每行, Math.min(chars.length, 9));
+    const size = num(o.k.大, Math.min(190, Math.floor(1700 / per) - 16)), cw = Math.floor(1700 / per);
+    const y = num(o.k.y, 190), step = num(o.k.间隔, Math.min(0.35, Math.max(0.08, (cue.dur - 1) / chars.length)));
+    chars.forEach((ch, i) => {
+      const S = D.strokes[ch], c = D.chars[ch]; if (!S || !c) throw new Error('数据里没有「' + ch + '」的拆分图');
+      const svg = svgStrokes(S.p, S.g.map((g, gi) => ({ on: g, color: SPLIT[gi % SPLIT.length] })));
+      const e = mk('gcell', svg + `<div class="r">${c.s.map((r, gi) => `<span style="color:${SPLIT[gi % SPLIT.length]}">${tok(r, SPLIT[gi % SPLIT.length])}</span>`).join(' ')}</div><div class="k">${c.f}</div>`,
+        { left: px(110 + (i % per) * cw), top: px(y + Math.floor(i / per) * (size + 110)), width: px(cw) });
+      e.querySelector('svg').setAttribute('width', size); e.querySelector('svg').setAttribute('height', size);
+      add(e, t + i * step, { y: 24, scale: 0.85 }, 0.35);
+    });
+  },
+  // 词组：每个字的全码排开，取用的字母标出来，合成词的编码
+  词(o, t) {
+    const w = o.a[0], chs = Array.from(w), code = D.words[w]; if (!code) throw new Error('数据里没有词「' + w + '」');
+    const n = chs.length, take = n === 2 ? [2, 2] : n === 3 ? [1, 1, 2] : chs.map((c, i) => (i < 3 || i === n - 1) ? 1 : 0);
+    const cw = Math.min(330, Math.floor(1700 / n)), x0 = (1920 - n * cw) / 2, y = num(o.k.y, 200);
+    chs.forEach((ch, i) => {
+      const c = D.chars[ch]; if (!c) throw new Error('数据里没有「' + ch + '」');
+      const f = c.f, k = take[i];
+      add(mk('wch', `<div class="g" style="${n > 5 ? 'font-size:' + Math.floor(cw * 0.62) + 'px' : ''}">${esc(ch)}</div><div class="f" style="${n > 5 ? 'font-size:' + Math.floor(cw * 0.24) + 'px;letter-spacing:1px' : ''}"><b>${esc(f.slice(0, k))}</b>${esc(f.slice(k))}</div>`,
+        { left: px(x0 + i * cw), top: px(y), width: px(cw) }), t + i * 0.35, { y: 30 }, 0.4);
+    });
+    const t2 = t + n * 0.35 + 0.5;
+    add(mk('arrow', '↓', { left: '0', width: '1920px', textAlign: 'center', top: px(y + 300), fontSize: '90px' }), t2, { y: -20 });
+    add(mk('take', esc(code), { left: px((1920 - 620) / 2), top: px(y + 420), width: '620px', height: '170px', lineHeight: '158px', letterSpacing: '16px' }), t2 + 0.3, { scale: 0.7 }, 0.5);
+  },
+};
+
+function compile(L) {
+  CUES = L.cues;
+  $('#mark').textContent = '徐码入门 · 第 ' + L.id + ' 课';
+  let sec = null;
+  CUES.forEach((cue, i) => {
+    if (cue.sec !== sec) {                       // 新的一节：换场，左上角出小标题
+      sec = cue.sec;
+      clearScene(cue.t0, false);
+      if (sec) { const r = add(mk('sec', rich(sec)), cue.t0 + 0.15, { x: -50 }); r.sec = true; }
+    }
+    let off = 0;
+    (cue.ops || []).forEach(o => {
+      const fn = OPS[o.op];
+      if (!fn) throw new Error('第 ' + (i + 1) + ' 句：没有「' + o.op + '」这种画面指令');
+      try {
+        const r = fn(o, cue.t0 + (o.at || 0) + off, cue);
+        if (o.op === '清') off += r;
+      } catch (e) { throw new Error('第 ' + (i + 1) + ' 句「' + o.op + '」：' + e.message); }
+    });
+    (cue.cap || []).forEach(c => CAPS.push(c));
+  });
+  TOTAL = L.total;
+}
+
+// ───────── 渲染：画面只由时间决定 ─────────
+const ease = p => 1 - Math.pow(1 - p, 3);
+function render(t) {
+  for (const r of RECS) {
+    if (t < r.t0 || t > r.t1 + 0.3) { if (r.vis) { r.el.style.display = 'none'; r.vis = false; } continue; }
+    if (!r.vis) { r.el.style.display = ''; r.vis = true; }
+    const pin = r.d > 0 ? ease(Math.min(1, (t - r.t0) / r.d)) : 1;
+    const pout = t > r.t1 ? Math.min(1, (t - r.t1) / 0.3) : 0;
+    const f = r.from, q = 1 - pin;
+    const sc = f.scale ? 1 + (f.scale - 1) * q : 1;
+    const sx = f.sx ? f.sx + (1 - f.sx) * pin : 1;
+    r.el.style.opacity = (pin * (1 - pout)).toFixed(3);
+    r.el.style.transform = `translate(${((f.x || 0) * q).toFixed(1)}px,${((f.y || 0) * q).toFixed(1)}px) scale(${(sc * sx).toFixed(4)},${sc.toFixed(4)})`;
+    if (r.update) r.update(t);
+  }
+  let cue = '';
+  for (const c of CAPS) if (t >= c.t0 && t < c.t1) { cue = c.text; break; }
+  if (render.cue !== cue) { $('#sub').innerHTML = cue ? '<span>' + esc(cue) + '</span>' : ''; render.cue = cue; }
+}
+// 哪些时间段画面在动（录制时只有这些时间段要逐帧截图，其余可以复用上一帧）
+function dynamicSpans() {
+  const sp = [];
+  RECS.forEach(r => {
+    sp.push([r.t0, r.t0 + Math.max(r.d, 0.05)]);
+    if (r.t1 !== Infinity) sp.push([r.t1, r.t1 + 0.32]);
+    if (r.dyn) sp.push(r.dyn);
+  });
+  CAPS.forEach(c => { sp.push([c.t0, c.t0 + 0.05]); sp.push([c.t1, c.t1 + 0.05]); });
+  sp.sort((a, b) => a[0] - b[0]);
+  const out = [];
+  sp.forEach(s => { if (out.length && s[0] <= out[out.length - 1][1] + 0.05) out[out.length - 1][1] = Math.max(out[out.length - 1][1], s[1]); else out.push([s[0], s[1]]); });
+  return out;
+}
+
+// ───────── 播放控制 ─────────
+let T = 0, playing = false, last = 0, speed = 1, audio = null, tele = false;
+const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+function cueAt(t) { let k = 0; CUES.forEach((c, i) => { if (t >= c.t0) k = i; }); return k; }
+function ui() {
+  $('#ttime').textContent = fmt(T) + ' / ' + fmt(TOTAL);
+  $('#seek').value = Math.round(1000 * T / TOTAL);
+  $('#bplay').textContent = playing ? '暂停' : '播放';
+  if (tele && !tap) {
+    const k = cueAt(T), c = CUES[k];
+    $('#tcur').textContent = c.say;
+    $('#tnxt').textContent = CUES[k + 1] ? '下一句：' + CUES[k + 1].say : '';
+    $('#tbar').style.width = Math.max(0, Math.min(100, 100 * (T - c.t0) / c.dur)).toFixed(1) + '%';
+    $('#tinfo').textContent = `第 ${k + 1} / ${CUES.length} 句，这一句 ${c.dur.toFixed(1)} 秒（其中留白 ${(c.pause || 0).toFixed(1)} 秒）。橙色的条走完之前念完。`;
+  }
+}
+function seek(t) { T = Math.max(0, Math.min(TOTAL, t)); if (audio) audio.currentTime = T; render(T); ui(); }
+function tick(now) {
+  if (playing) {
+    if (audio && !audio.paused) T = audio.currentTime; else T += (now - last) / 1000 * speed;
+    last = now;
+    if (T >= TOTAL) { T = TOTAL; playing = false; if (audio) audio.pause(); }
+    render(T); ui();
+  }
+  requestAnimationFrame(tick);
+}
+function play(on) {
+  playing = on === undefined ? !playing : on;
+  last = performance.now();
+  if (audio) { if (playing) { audio.currentTime = T; audio.playbackRate = speed; audio.play(); } else audio.pause(); }
+  ui();
+}
+function fit() {
+  const w = $('#wrap').clientWidth, h = $('#wrap').clientHeight;
+  stage.style.transform = 'scale(' + Math.min(w / 1920, h / 1080) + ')';
+}
+function download(name, text) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+  a.download = name; a.click();
+}
+
+// ───────── 对轴：对着配音（或自己念），每念完一句按一下回车，得到每一句的真实时长 ─────────
+let tap = null;
+function tapShow() {
+  const c = CUES[tap.i];
+  $('#tcur').textContent = c ? c.say : '（结束）';
+  $('#tnxt').textContent = CUES[tap.i + 1] ? '下一句：' + CUES[tap.i + 1].say : '';
+  $('#tbar').style.width = (100 * tap.i / CUES.length) + '%';
+  $('#tinfo').textContent = `对轴：第 ${Math.min(tap.i + 1, CUES.length)} / ${CUES.length} 句。每念完一句按一下回车；Esc 放弃。` + (audio ? '配音正在播放。' : '没有选配音文件，按你自己念的节奏敲。');
+}
+function tapStart() {
+  play(false); seek(0);
+  tap = { i: 0, t: performance.now(), durs: [] };
+  $('#tele').style.display = 'block';
+  if (audio) { audio.currentTime = 0; audio.playbackRate = 1; audio.play(); }
+  tapShow();
+}
+function tapNext() {
+  const now = performance.now();
+  tap.durs.push(+((now - tap.t) / 1000).toFixed(2));
+  tap.t = now; tap.i++;
+  if (tap.i >= CUES.length) {
+    if (audio) audio.pause();
+    const out = { 课: String(LESSON), 说明: '每一句的实际时长（秒），由播放器的「对轴」得到。放进 视频/配音/ 后重新运行 python 工具/build_video.py', 句: CUES.map((c, i) => ({ 时长: tap.durs[i], 文: c.say })) };
+    download('第' + LESSON + '课.时长.json', JSON.stringify(out, null, 1));
+    tap = null;
+    $('#tele').style.display = tele ? 'block' : 'none';
+    alert('时长文件已经下载。把它放进 视频/配音/ 文件夹，再运行 python 工具/build_video.py，动画就会按这份时长重排。');
+  } else tapShow();
+}
+
+(async function init() {
+  if (!D) { stage.innerHTML = '<div style="padding:80px;font-size:44px;line-height:1.8">没有找到 输出/数据.js。请先在仓库根目录运行 <code>python 工具/build_video.py</code>。</div>'; fit(); return; }
+  await loadScript('输出/第' + LESSON + '课.js');
+  const L = (window.XUMA_VIDEO || {})[LESSON];
+  if (!L) { stage.innerHTML = '<div style="padding:80px;font-size:44px;line-height:1.8">没有找到 输出/第' + esc(LESSON) + '课.js。</div>'; fit(); return; }
+  document.title = '第 ' + LESSON + ' 课　' + L.title;
+  try { compile(L); }
+  catch (e) { stage.innerHTML = '<div style="padding:80px;font-size:40px;color:#cf222e">脚本有错：' + esc(e.message) + '</div>'; fit(); window.__error = e.message; return; }
+  if (document.fonts && document.fonts.ready) { try { await document.fonts.load('40px XumaSans'); await document.fonts.load('700 40px XumaSans'); await document.fonts.load('40px XumaMono'); await document.fonts.load('700 40px XumaMono'); await document.fonts.ready; } catch (e) {} }
+  fit(); window.addEventListener('resize', fit);
+  if (Q.get('sub') === '0') document.body.classList.add('nosub');
+  render(0); ui();
+  $('#bplay').onclick = () => play();
+  $('#bprev').onclick = () => { const k = cueAt(T); seek(CUES[Math.max(0, T - CUES[k].t0 < 1 ? k - 1 : k)].t0); };
+  $('#bnext').onclick = () => { const k = cueAt(T); seek(k + 1 < CUES.length ? CUES[k + 1].t0 : TOTAL); };
+  $('#seek').oninput = e => seek(TOTAL * e.target.value / 1000);
+  $('#speed').onchange = e => { speed = +e.target.value; if (audio) audio.playbackRate = speed; };
+  $('#bsub').onclick = () => document.body.classList.toggle('nosub');
+  $('#btele').onclick = () => { tele = !tele; $('#tele').style.display = tele ? 'block' : 'none'; ui(); };
+  $('#bfull').onclick = () => document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+  $('#baudio').onclick = () => $('#faudio').click();
+  $('#faudio').onchange = e => { const f = e.target.files[0]; if (f) { audio = new Audio(URL.createObjectURL(f)); $('#baudio').textContent = '配音 ✓'; } };
+  $('#btap').onclick = tapStart;
+  document.addEventListener('keydown', e => {
+    if (tap) { if (e.key === 'Enter') { e.preventDefault(); tapNext(); } else if (e.key === 'Escape') { tap = null; $('#tele').style.display = tele ? 'block' : 'none'; if (audio) audio.pause(); } return; }
+    if (e.code === 'Space') { e.preventDefault(); play(); }
+    else if (e.key === 'ArrowLeft') $('#bprev').click();
+    else if (e.key === 'ArrowRight') $('#bnext').click();
+    else if (e.key === 's' || e.key === 'S') $('#bsub').click();
+    else if (e.key === 'f' || e.key === 'F') $('#bfull').click();
+  });
+  if (Q.get('rec') === '1') { document.body.classList.add('rec'); fit(); }
+  requestAnimationFrame(tick);
+  // 给渲染脚本和测试用
+  const fontOk = !!(document.fonts && document.fonts.check && document.fonts.check('40px XumaSans'));
+  window.__video = { total: TOTAL, cues: CUES.length, recs: RECS.length, fontOk, spans: dynamicSpans(),
+    seek: t => { T = t; render(t); return new Promise(res => requestAnimationFrame(() => requestAnimationFrame(() => res(true)))); } };
+})();
+})();
+</script>
+</body>
+</html>

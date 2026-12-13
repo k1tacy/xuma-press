@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>徐码练习器</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root { --fg:#1f2328; --muted:#6e7781; --line:#d0d7de; --bg:#f6f8fa; --card:#fff; --ok:#1a7f37; --bad:#cf222e; --acc:#0969da;
+  --z折:#f6d8d8; --z横:#d8e8f8; --z竖:#d9f0d6; --z撇:#fbe8c4; --z点:#e7dcf6; }
+* { box-sizing:border-box; }
+body { margin:0; color:var(--fg); background:var(--bg);
+  font:16px/1.6 "Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC","SimSun-ExtB","SimSun-ExtG","Hanazono Mincho B",sans-serif; }
+header { background:var(--card); border-bottom:1px solid var(--line); padding:10px 20px; display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
+header h1 { font-size:18px; margin:0; }
+header .ver { color:var(--muted); font-size:13px; margin-left:auto; }
+nav button { font:inherit; padding:6px 14px; border:1px solid var(--line); background:var(--card); border-radius:6px; cursor:pointer; margin-right:6px; }
+nav button.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+main { max-width:1000px; margin:20px auto; padding:0 16px 60px; }
+section { display:none; }
+section.on { display:block; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px 18px; margin-bottom:16px; }
+.row { display:flex; gap:10px 18px; flex-wrap:wrap; align-items:center; }
+label { white-space:nowrap; }
+select, input[type=text], textarea, button { font:inherit; }
+button.act { padding:6px 16px; border:1px solid var(--acc); background:var(--acc); color:#fff; border-radius:6px; cursor:pointer; }
+button.sec { padding:6px 14px; border:1px solid var(--line); background:var(--card); border-radius:6px; cursor:pointer; }
+.muted { color:var(--muted); font-size:14px; }
+table { border-collapse:collapse; width:100%; font-size:15px; }
+th, td { border-bottom:1px solid var(--line); padding:5px 8px; text-align:left; vertical-align:top; }
+th { color:var(--muted); font-weight:normal; white-space:nowrap; }
+td.g { font-size:20px; white-space:nowrap; }
+code { font-family:Consolas,"Courier New",monospace; background:#eef1f4; padding:1px 5px; border-radius:4px; }
+/* 键位图 */
+.kb { display:flex; flex-direction:column; gap:6px; align-items:flex-start; }
+.kbrow { display:flex; gap:6px; }
+.kbrow:nth-child(2) { margin-left:26px; }
+.kbrow:nth-child(3) { margin-left:60px; }
+.key { width:72px; height:72px; border:1px solid var(--line); border-radius:8px; cursor:pointer; padding:4px 7px; position:relative; user-select:none; }
+.key .l { font-size:13px; color:var(--muted); }
+.key .v { font-size:26px; line-height:1.25; text-align:center; }
+.key .p { position:absolute; right:6px; top:4px; font-size:11px; color:var(--muted); }
+.key.sel { outline:3px solid var(--acc); }
+.legend span { display:inline-block; padding:1px 10px; border-radius:4px; margin-right:6px; font-size:14px; }
+/* 字根练习 */
+#rq { text-align:center; padding:26px 10px 18px; }
+#rq .glyph { font-size:96px; line-height:1.2; min-height:118px; }
+#rq .glyph.named { font-size:44px; padding-top:28px; }
+#rq .ex { font-size:22px; letter-spacing:6px; color:var(--muted); }
+#rq .desc { color:var(--muted); min-height:1.6em; }
+#rq .ans { font:36px Consolas,monospace; letter-spacing:10px; min-height:54px; margin-top:8px; }
+#rq .ans.ok { color:var(--ok); }
+#rq .ans.bad { color:var(--bad); }
+#rq .fb { min-height:1.7em; font-size:17px; }
+.bar { height:6px; background:#e6eaef; border-radius:3px; overflow:hidden; }
+.bar > div { height:100%; background:var(--acc); width:0; }
+/* 打字练习 */
+#ttext { font-size:26px; line-height:2; letter-spacing:3px; word-break:break-all; min-height:80px; }
+#ttext span { border-bottom:3px solid transparent; }
+#ttext .done { color:var(--ok); }
+#ttext .err { border-bottom-color:var(--bad); }
+#ttext .cur { background:#fff3bf; border-radius:4px; }
+#ttext .pun { color:#b3bac2; }
+#tin { width:100%; font-size:22px; padding:8px 10px; border:2px solid var(--line); border-radius:6px; margin-top:10px; }
+#tin:focus { border-color:var(--acc); outline:none; }
+#thint { min-height:1.7em; font-size:18px; margin-top:8px; }
+.stats { display:flex; gap:26px; flex-wrap:wrap; font-size:15px; }
+.stats b { font-size:22px; display:block; }
+#tcode { display:none; font:34px Consolas,monospace; letter-spacing:8px; min-height:56px; padding:6px 12px; margin-top:10px;
+  border:2px solid var(--acc); border-radius:6px; background:#fff; }
+#tcode .ph { font:16px/44px "Microsoft YaHei",sans-serif; letter-spacing:0; color:var(--muted); }
+.shape { vertical-align:middle; }
+.rc { font:13px Consolas,monospace; color:var(--acc); margin-left:2px; }
+.pass { color:var(--ok); font-weight:bold; }
+.todo { color:var(--muted); }
+.flash { animation:fl .35s; }
+@keyframes fl { from { background:#ffd7d5; } to { background:transparent; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>徐码练习器</h1>
+  <nav>
+    <button data-tab="map" class="on">键位图</button>
+    <button data-tab="root">字根练习</button>
+    <button data-tab="type">打字练习</button>
+    <button data-tab="log">成绩</button>
+  </nav>
+  <span class="ver" id="ver"></span>
+</header>
+<main>
+
+<section id="tab-map" class="on">
+  <div class="card">
+    <div class="legend" id="legend"></div>
+    <p class="muted">点一个键，看它上面的全部字根。右上角的数字是这个键上字根练习的正确率。</p>
+    <div class="kb" id="kb"></div>
+  </div>
+  <div class="card" id="keyinfo"><span class="muted">还没有选键。</span></div>
+</section>
+
+<section id="tab-root">
+  <div class="card">
+    <div class="row">
+      <span>批次：</span>
+      <label><input type="checkbox" class="rb" value="1" checked> 第 1 批（主根）</label>
+      <label><input type="checkbox" class="rb" value="2"> 第 2 批</label>
+      <label><input type="checkbox" class="rb" value="3"> 第 3 批</label>
+      <label><input type="checkbox" class="rb" value="4"> 第 4 批</label>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label>区：<select id="rzone"><option value="">全部</option></select></label>
+      <label>键：<select id="rkey"><option value="">全部</option></select></label>
+      <label>考：<select id="rmode"><option value="2">大码＋小码</option><option value="1">只考大码（在哪个键）</option></select></label>
+      <label>每组：<select id="rlen"><option>20</option><option selected>30</option><option>50</option></select> 个</label>
+      <label><input type="checkbox" id="rdesc"> 显示说明</label>
+      <button class="act" id="rstart">开始</button>
+    </div>
+    <p class="muted">看着字根，直接在键盘上打出它的编码，不用点输入框。如果打字母时弹出了输入法的候选窗，先按一下 Shift 切到英文状态。按 Esc 结束这一组。字根下面的小字是含有它的常用字。</p>
+  </div>
+  <div class="card" id="rcard" style="display:none">
+    <div class="bar"><div id="rbar"></div></div>
+    <div id="rq">
+      <div class="glyph" id="rglyph"></div>
+      <div class="ex" id="rex"></div>
+      <div class="desc" id="rdsc"></div>
+      <div class="ans" id="rans"></div>
+      <div class="fb" id="rfb"></div>
+    </div>
+  </div>
+  <div class="card" id="rres" style="display:none"></div>
+</section>
+
+<section id="tab-type">
+  <div class="card">
+    <div class="row">
+      <label>内容：<select id="tset"></select></label>
+      <label>每组：<select id="tlen"><option>20</option><option selected>50</option><option>100</option><option value="0">全部</option></select> 字</label>
+      <label><input type="checkbox" id="tshuf" checked> 乱序</label>
+      <label>提示：<select id="thintmode"><option value="err">打错时显示</option><option value="always">一直显示</option><option value="never">不显示</option></select></label>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label>方式：<select id="tway"><option value="ime">用输入法打字</option><option value="code">直接打编码（不用输入法）</option></select></label>
+      <label id="twantwrap" style="display:none">算对的标准：<select id="twant"><option value="any">全码、最短码都算</option><option value="full">只算全码</option><option value="short">只算最短码</option></select></label>
+      <button class="act" id="tstart">开始</button>
+    </div>
+    <div id="tcustomwrap" style="display:none; margin-top:10px">
+      <textarea id="tcustom" rows="4" style="width:100%" placeholder="把要练的文字贴在这里"></textarea>
+    </div>
+    <p class="muted" id="thelp-ime">点一下输入框，用徐码照着上面的字打。打对了自动往下走，打错了这个字会标红，重打即可。标点不用打。</p>
+    <p class="muted" id="thelp-code" style="display:none">不用输入法：先把输入法切到英文，看着字直接打它的编码。不满四码的打完按空格，满四码的不用按。打错了按退格重打，按 Esc 结束。这种方式能看清每一码错在哪，适合练取码规则。</p>
+  </div>
+  <div class="card" id="tcard" style="display:none">
+    <div class="stats">
+      <div><b id="s-prog">0/0</b>进度</div>
+      <div><b id="s-cpm">–</b>字/分</div>
+      <div><b id="s-acc">–</b>一次打对</div>
+      <div><b id="s-kpc">–</b>击键/字</div>
+    </div>
+    <div id="ttext" style="margin-top:12px"></div>
+    <input type="text" id="tin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="在这里打字">
+    <div id="tcode"></div>
+    <div id="thint"></div>
+  </div>
+  <div class="card" id="tres" style="display:none"></div>
+</section>
+
+<section id="tab-log">
+  <div class="card">
+    <h3 style="margin-top:0">验收进度</h3>
+    <div id="lgoal"></div>
+    <p class="muted">对照的是学习路线里各阶段的验收标准，按这台电脑上的练习成绩自动判断。「掌握」指一个字根练过两次以上、九成答对。</p>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">字根掌握情况</h3>
+    <div id="lroot"></div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">打字成绩</h3>
+    <div id="ltype"></div>
+  </div>
+  <div class="card">
+    <button class="sec" id="lexport">导出成绩</button>
+    <button class="sec" id="lclear">清空成绩</button>
+    <span class="muted">成绩只存在这台电脑的浏览器里。</span>
+  </div>
+</section>
+
+</main>
+<script src="练习数据.js"></script>
+<script>
+'use strict';
+(function () {
+const D = window.XUMA_DATA;
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+if (!D) {
+  document.querySelector('main').innerHTML =
+    '<div class="card">没有找到「练习数据.js」。请先在仓库根目录运行 <code>python 工具/build_data.py</code>，它会生成这个文件；然后刷新本页。</div>';
+  return;
+}
+$('#ver').textContent = '词库版本 ' + D.version;
+const ZCOLOR = { '折': 'var(--z折)', '横': 'var(--z横)', '竖': 'var(--z竖)', '撇': 'var(--z撇)', '点': 'var(--z点)' };
+const cap = c => c[0].toUpperCase() + c.slice(1);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const isHan = c => /[\u3400-\u9fff\u{20000}-\u{323af}]/u.test(c);
+// 没有独立字符的字根（花括号名字）和字符生僻的字根：照着例字把那几笔画出来，深色的是字根，浅色的是例字的其余部分
+function shapeSvg(t, size) {
+  const sh = D.shapes && D.shapes[t];
+  if (!sh) return '';
+  const on = new Set(sh.on.filter(x => typeof x === 'number'));
+  return `<svg class="shape" viewBox="0 0 1024 1024" width="${size}" height="${size}"><g transform="scale(1,-1) translate(0,-900)">` +
+    sh.p.map((d, i) => `<path d="${d}" fill="${on.has(i) ? '#1f2328' : '#c9d1d9'}"/>`).join('') + '</g></svg>';
+}
+const tokHtml = (t, size) => shapeSvg(t, size) || esc(t);
+
+// ───────── 成绩存取 ─────────
+const KEY = 'xuma-trainer-v1';
+let S = { roots: {}, chars: {}, hist: [] };
+try { S = Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+// ───────── 标签页 ─────────
+$$('nav button').forEach(b => b.onclick = () => {
+  $$('nav button').forEach(x => x.classList.toggle('on', x === b));
+  $$('section').forEach(s => s.classList.toggle('on', s.id === 'tab-' + b.dataset.tab));
+  rootStop();
+  if (b.dataset.tab === 'map') drawKb();
+  if (b.dataset.tab === 'log') drawLog();
+});
+
+// ───────── 键位图 ─────────
+const KEYINFO = {};
+D.keys.forEach(k => KEYINFO[k.k] = k);
+const rootsOfKey = k => D.roots.filter(r => r.c[0] === k);
+function keyAcc(k) {
+  let n = 0, ok = 0;
+  rootsOfKey(k).forEach(r => { const s = S.roots[r.t]; if (s) { n += s.n; ok += s.ok; } });
+  return n ? Math.round(100 * ok / n) : null;
+}
+let selKey = null;
+function drawKb() {
+  $('#legend').innerHTML = D.zones.map(z =>
+    `<span style="background:${ZCOLOR[z[0]]}">${z[0]}区 ${z[1][0].toUpperCase()}–${z[1][z[1].length - 1].toUpperCase()}</span>`).join('');
+  $('#kb').innerHTML = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map(row =>
+    '<div class="kbrow">' + row.split('').map(k => {
+      const ki = KEYINFO[k], a = keyAcc(k);
+      return `<div class="key${k === selKey ? ' sel' : ''}" data-k="${k}" style="background:${ZCOLOR[ki.z]}">` +
+        `<div class="l">${k.toUpperCase()}</div><div class="v">${esc(ki.v || '·')}</div>` +
+        (a === null ? '' : `<div class="p">${a}%</div>`) + '</div>';
+    }).join('') + '</div>').join('');
+  $$('.key').forEach(el => el.onclick = () => { selKey = el.dataset.k; drawKb(); drawKey(selKey); });
+}
+function rootName(r) {
+  if (r.n && r.n !== r.t) return r.n;
+  return '';
+}
+function drawKey(k) {
+  const ki = KEYINFO[k];
+  const rows = rootsOfKey(k).map(r => {
+    const kind = r.c[1] === 'v' ? '首主根' : r.c[1] === 'u' ? '第二主根' : (r.r === '变' ? '变形' : '副根');
+    const nm = [rootName(r), r.p ? '读 ' + r.p : ''].filter(Boolean).join('，');
+    return `<tr><td><code>${cap(r.c)}</code></td><td class="g">${tokHtml(r.t, 34)}</td><td>${kind}${r.x ? ' ※' : ''}</td>` +
+      `<td>${esc(nm)}${nm && r.d ? '。' : ''}${esc(r.d)}</td><td class="g">${esc(r.e)}</td><td>${r.b}</td></tr>`;
+  }).join('');
+  $('#keyinfo').innerHTML =
+    `<h3 style="margin-top:0">${k.toUpperCase()} 键　${ki.z}区</h3>` +
+    `<p>${esc(ki.f)}${ki.h ? '字母联想：' + esc(ki.h) + '。' : ''}</p>` +
+    `<p>口诀：<b>${esc(ki.m)}</b> ‖ <b>${esc(ki.s)}</b></p>` +
+    `<table><tr><th>码</th><th>字根</th><th>类别</th><th>说明</th><th>例字</th><th>批</th></tr>${rows}</table>` +
+    '<p class="muted">※ 表示小码不是读音首字母。没有独立字符或字符生僻的形状是画出来的：深色的几笔是字根，浅色的是它所在的例字。</p>';
+}
+
+// ───────── 字根练习 ─────────
+D.zones.forEach(z => { const o = document.createElement('option'); o.value = z[1]; o.textContent = z[0] + '区'; $('#rzone').appendChild(o); });
+'abcdefghijklmnopqrstuvwxyz'.split('').forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = k.toUpperCase(); $('#rkey').appendChild(o); });
+let R = null;   // 当前一组
+function rootPool() {
+  const bs = $$('.rb').filter(x => x.checked).map(x => +x.value);
+  const zone = $('#rzone').value, key = $('#rkey').value;
+  return D.roots.filter(r => bs.includes(r.b) && (key ? r.c[0] === key : (!zone || zone.includes(r.c[0]))));
+}
+function pickRoots(pool, n) {
+  // 没练过的、错得多的优先
+  const w = pool.map(r => {
+    const s = S.roots[r.t];
+    if (!s) return 3;
+    return 1 + 4 * (s.n - s.ok) / Math.max(1, s.n);
+  });
+  const out = [], idx = pool.map((_, i) => i);
+  n = Math.min(n, pool.length);
+  while (out.length < n) {
+    let tot = 0; idx.forEach(i => tot += w[i]);
+    let x = Math.random() * tot, j = 0;
+    for (; j < idx.length - 1; j++) { x -= w[idx[j]]; if (x <= 0) break; }
+    out.push(pool[idx[j]]); idx.splice(j, 1);
+  }
+  return out;
+}
+function rootStart() {
+  const pool = rootPool();
+  if (!pool.length) { alert('这个范围里没有字根，换个批次或区。'); return; }
+  R = { q: pickRoots(pool, +$('#rlen').value), i: 0, need: +$('#rmode').value, buf: '', right: 0, miss: [], wait: false, t0: 0, ms: 0, total: 0 };
+  R.total = R.q.length;
+  $('#rres').style.display = 'none';
+  $('#rcard').style.display = '';
+  rootShow();
+}
+function rootShow() {
+  const r = R.q[R.i];
+  const g = $('#rglyph');
+  const pic = shapeSvg(r.t, 132);
+  const named = r.t[0] === '{' && !pic;
+  if (pic) g.innerHTML = pic; else g.textContent = r.t;
+  g.classList.toggle('named', named);
+  $('#rex').textContent = r.e;
+  // 名字总是显示（有的电脑缺字体，生僻的字形会显示成方框，靠名字和例字也能认）；说明里可能带答案，勾选了才显示
+  $('#rdsc').textContent = $('#rdesc').checked ? [rootName(r), r.d].filter(Boolean).join('。') : rootName(r);
+  $('#rans').textContent = '';
+  $('#rans').className = 'ans';
+  $('#rfb').textContent = '';
+  $('#rbar').style.width = (100 * R.i / R.q.length) + '%';
+  R.buf = ''; R.wait = false; R.t0 = performance.now();
+}
+function rootAnswer() {
+  const r = R.q[R.i];
+  const want = r.c.slice(0, R.need);
+  const ok = R.buf === want;
+  const s = S.roots[r.t] || (S.roots[r.t] = { n: 0, ok: 0 });
+  if (!r.again) { s.n++; if (ok) s.ok++; }
+  R.ms += performance.now() - R.t0;
+  $('#rans').className = 'ans ' + (ok ? 'ok' : 'bad');
+  if (ok) {
+    if (!r.again) R.right++;
+    setTimeout(rootNext, 260);
+    R.wait = true;
+  } else {
+    if (!r.again) R.miss.push(r);
+    $('#rfb').innerHTML = `应该是 <code>${cap(r.c)}</code>　${esc([rootName(r), r.d].filter(Boolean).join('。'))}　<span class="muted">（按空格继续）</span>`;
+    R.q.push(Object.assign({}, r, { again: true }));   // 这一组里稍后再考一次
+    R.wait = 'key';
+  }
+  save();
+}
+function rootNext() {
+  if (!R) return;
+  R.i++;
+  if (R.i >= R.q.length) return rootDone();
+  rootShow();
+}
+function rootDone() {
+  const n = R.total;
+  $('#rcard').style.display = 'none';
+  const miss = R.miss.map(r => `${tokHtml(r.t, 30)} <code>${cap(r.c)}</code>`).join('　');
+  $('#rres').innerHTML = `<h3 style="margin-top:0">这一组</h3>
+    <div class="stats"><div><b>${R.right}/${n}</b>一次答对</div><div><b>${Math.round(100 * R.right / n)}%</b>正确率</div>
+    <div><b>${(R.ms / 1000 / R.q.length).toFixed(1)} 秒</b>平均每个</div></div>` +
+    (miss ? `<p>答错的：${miss}</p>` : '<p>全对。</p>') +
+    '<button class="act" id="ragain">再来一组</button>';
+  $('#rres').style.display = '';
+  $('#ragain').onclick = rootStart;
+  S.hist.push({ t: Date.now(), kind: '字根', name: rootSetName(), n: n, acc: Math.round(100 * R.right / n), sec: +(R.ms / 1000 / R.q.length).toFixed(2) });
+  save();
+  R = null;
+}
+function rootSetName() {
+  const bs = $$('.rb').filter(x => x.checked).map(x => x.value).join('、');
+  const z = $('#rzone').selectedOptions[0].textContent, k = $('#rkey').value;
+  return `第 ${bs} 批` + (k ? ' ' + k.toUpperCase() + ' 键' : z === '全部' ? '' : ' ' + z) + ($('#rmode').value === '1' ? '（只考大码）' : '');
+}
+function rootStop() { if (R) { R = null; $('#rcard').style.display = 'none'; } }
+$('#rstart').onclick = rootStart;
+document.addEventListener('keydown', e => {
+  if (!R || !$('#tab-root').classList.contains('on')) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'Escape') { rootStop(); return; }
+  if (R.wait === true) return;
+  if (R.wait === 'key') {
+    if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); rootNext(); }
+    return;
+  }
+  let ch = '';
+  if (/^Key[A-Z]$/.test(e.code)) ch = e.code[3].toLowerCase();
+  else if (/^[a-zA-Z]$/.test(e.key)) ch = e.key.toLowerCase();
+  if (e.key === 'Backspace') { R.buf = R.buf.slice(0, -1); $('#rans').textContent = R.buf.toUpperCase(); e.preventDefault(); return; }
+  if (!ch) return;
+  e.preventDefault();
+  R.buf += ch;
+  $('#rans').textContent = R.buf[0].toUpperCase() + R.buf.slice(1);
+  if (R.buf.length >= R.need) rootAnswer();
+});
+
+// ───────── 打字练习 ─────────
+const CH = {};
+D.chars.forEach((c, i) => { CH[c.ch] = c; c.i = i; });
+const RCODE = {};
+D.roots.forEach(r => { RCODE[r.t] = r.c; });
+const SETS = [];
+function addSet(name, items, hint) { if (items.length) SETS.push({ name, items, hint: hint || null }); }
+addSet('一简字（26 个）', D.jian1.map(x => x[1]));
+addSet('只用主根的字', D.chars.filter(c => c.b === 1).slice(0, 200).map(c => c.ch));
+addSet('学完第 2 批字根能打的字', D.chars.filter(c => c.b === 2).slice(0, 400).map(c => c.ch));
+addSet('学完第 3 批字根能打的字', D.chars.filter(c => c.b === 3).slice(0, 400).map(c => c.ch));
+[[1, 100], [101, 300], [301, 500], [501, 1000], [1001, 1500], [1501, 2500]].forEach(([a, b], i) =>
+  addSet(`高频字第 ${i + 1} 级（${a}–${b}）`, D.chars.slice(a - 1, b).map(c => c.ch)));
+addSet('二简字前 100 个', D.jian2.slice(0, 100).map(x => x[1]));
+addSet('二简字前 300 个', D.jian2.map(x => x[1]));
+{
+  const h = {};
+  D.words1.forEach(x => h[x[1]] = x[0] + (x[2] === 2 ? ' ;' : " '"));
+  addSet('一简键上的简词', D.words1.map(x => x[1]), h);
+}
+if (D.special && D.special.length) addSet('拆分特例字（不能按部件直觉拆的）', D.special);
+if (D.article) addSet('短文（测速用）', [D.article]);
+SETS.push({ name: '错字本（打错过的字）', items: null });
+SETS.push({ name: '自己贴一段文字', items: 'custom' });
+SETS.forEach((s, i) => { const o = document.createElement('option'); o.value = i; o.textContent = s.name; $('#tset').appendChild(o); });
+$('#tset').onchange = () => { $('#tcustomwrap').style.display = SETS[$('#tset').value].items === 'custom' ? '' : 'none'; };
+$('#tway').onchange = () => {
+  const code = $('#tway').value === 'code';
+  $('#twantwrap').style.display = code ? '' : 'none';
+  $('#thelp-ime').style.display = code ? 'none' : '';
+  $('#thelp-code').style.display = code ? '' : 'none';
+};
+
+let T = null;
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function typeStart() {
+  const set = SETS[$('#tset').value];
+  let items;
+  if (set.items === 'custom') items = [$('#tcustom').value];
+  else if (set.items === null) {
+    items = Object.keys(S.chars).filter(c => S.chars[c].err > 0).sort((a, b) => S.chars[b].err - S.chars[a].err);
+    if (!items.length) { alert('错字本是空的。'); return; }
+  } else items = set.items.slice();
+  const isText = items.length === 1 && Array.from(items[0]).length > 12;
+  if (!isText) {
+    if ($('#tshuf').checked) shuffle(items);
+    const n = +$('#tlen').value;
+    if (n) {
+      let cnt = 0, k = 0;
+      while (k < items.length && cnt < n) { cnt += Array.from(items[k]).length; k++; }
+      items = items.slice(0, k);
+    }
+  }
+  // 展开成逐字的序列；非汉字只显示不用打
+  const seq = [];
+  items.forEach((it, gi) => {
+    Array.from(it).forEach(c => seq.push({ c, han: isHan(c), item: it }));
+    if (!isText && gi % 5 === 4) seq.push({ c: ' ', han: false });
+  });
+  const codeMode = $('#tway').value === 'code';
+  if (codeMode) {
+    if (set.hint) { alert('简词要用输入法打，这一组不能用「直接打编码」。'); return; }
+    seq.forEach(x => { if (x.han && !CH[x.c]) x.han = false; });      // 字表里没有的字跳过
+  }
+  if (!seq.some(x => x.han)) { alert('没有可以练的汉字。'); return; }
+  T = { seq, pos: 0, name: set.name + (codeMode ? '（打编码）' : ''), hint: set.hint, mode: $('#thintmode').value, keys: 0, t0: 0, tried: false, first: 0, total: seq.filter(x => x.han).length, done: 0, errs: {}, showHint: false,
+        code: codeMode, want: $('#twant').value, buf: '' };
+  while (T.pos < seq.length && !seq[T.pos].han) T.pos++;
+  $('#tres').style.display = 'none';
+  $('#tcard').style.display = '';
+  $('#ttext').innerHTML = seq.map((x, i) => `<span id="c${i}" class="${x.han ? '' : 'pun'}">${x.c === '\n' ? '<br>' : esc(x.c)}</span>`).join('');
+  $('#tin').style.display = T.code ? 'none' : '';
+  $('#tcode').style.display = T.code ? 'block' : 'none';
+  typeDraw();
+  $('#tin').classList.remove('flash');
+  $('#tin').value = '';
+  if (T.code) { $('#tin').blur(); codeDraw(); } else $('#tin').focus();
+}
+// ───────── 直接打编码 ─────────
+function codeOk(c, buf, spaced) {
+  const full = c.f.toLowerCase(), short = c.k || full;
+  const okFull = buf === full && (spaced || full.length === 4);
+  const okShort = buf === short && (spaced || short.length === 4);
+  return T.want === 'full' ? okFull : T.want === 'short' ? okShort : (okFull || okShort);
+}
+function codeDraw() {
+  $('#tcode').innerHTML = T.buf ? esc(T.buf) : '<span class="ph">直接按字母键打编码</span>';
+}
+function codeKey(e) {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'Escape') { T = null; $('#tcard').style.display = 'none'; return; }
+  const x = T.seq[T.pos], c = CH[x.c];
+  let ch = '';
+  if (/^Key[A-Z]$/.test(e.code)) ch = e.code[3].toLowerCase();
+  else if (/^[a-zA-Z]$/.test(e.key)) ch = e.key.toLowerCase();
+  if (e.key === 'Backspace') { e.preventDefault(); T.buf = T.buf.slice(0, -1); codeDraw(); return; }
+  const space = e.code === 'Space';
+  if (!ch && !space) return;
+  e.preventDefault();
+  if (!T.t0) T.t0 = performance.now();
+  T.keys++;
+  if (ch) T.buf += ch;
+  if (codeOk(c, T.buf, space)) { T.buf = ''; codeDraw(); if (!typeJudge(true)) typeDraw(); return; }
+  if (space || T.buf.length >= 4) {          // 打完了但不对
+    T.buf = ''; codeDraw();
+    typeJudge(false); typeDraw();
+    const tc = $('#tcode'); tc.classList.remove('flash'); void tc.offsetWidth; tc.classList.add('flash');
+    return;
+  }
+  codeDraw();
+}
+document.addEventListener('keydown', e => { if (T && T.code && $('#tab-type').classList.contains('on')) codeKey(e); });
+$('#tcode').addEventListener('animationend', () => $('#tcode').classList.remove('flash'));
+function hintOf(x) {
+  if (T.hint && T.hint[x.item]) return `「${esc(x.item)}」打 <code>${esc(T.hint[x.item])}</code>`;
+  const c = CH[x.c];
+  if (!c) return `「${esc(x.c)}」不在练习器的字表里，用 \` 加拼音反查。`;
+  return `「${esc(x.c)}」拆分 ${c.s.map(t => tokHtml(t, 28) + (RCODE[t] ? `<small class="rc">${cap(RCODE[t])}</small>` : '')).join('　')}　全码 <code>${c.f}</code>` + (c.k && c.k !== c.f.toLowerCase() ? `　最短 <code>${c.k}</code>` : '');
+}
+function typeDraw() {
+  $$('#ttext .cur').forEach(e => e.classList.remove('cur'));
+  const el = document.getElementById('c' + T.pos);
+  if (el) { el.classList.add('cur'); if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); }
+  $('#s-prog').textContent = T.done + '/' + T.total;
+  if (T.t0 && T.done) {
+    const min = (performance.now() - T.t0) / 60000;
+    $('#s-cpm').textContent = min > 0 ? Math.round(T.done / min) : '–';
+    $('#s-acc').textContent = Math.round(100 * T.first / T.done) + '%';
+    $('#s-kpc').textContent = (T.keys / T.done).toFixed(2);
+  } else { $('#s-cpm').textContent = $('#s-acc').textContent = $('#s-kpc').textContent = '–'; }
+  const x = T.seq[T.pos];
+  $('#thint').innerHTML = x && (T.mode === 'always' || (T.mode === 'err' && T.showHint)) ? hintOf(x) : '';
+}
+// 判一次：ok 表示这一次打对了当前的字。返回 true 表示整组打完了
+function typeJudge(ok) {
+  if (!T.t0) T.t0 = performance.now();
+  const x = T.seq[T.pos];
+  if (!x) return false;
+  const st = S.chars[x.c] || (S.chars[x.c] = { n: 0, err: 0 });
+  const el = document.getElementById('c' + T.pos);
+  if (ok) {
+    if (!T.tried) { T.first++; st.n++; if (st.err > 0 && st.n % 3 === 0) st.err--; }
+    el.classList.add('done');
+    T.done++; T.tried = false; T.showHint = false;
+    T.pos++;
+    while (T.pos < T.seq.length && !T.seq[T.pos].han) T.pos++;
+    if (T.pos >= T.seq.length) { typeDone(); return true; }
+  } else {
+    if (!T.tried) { st.n++; st.err++; T.errs[x.c] = (T.errs[x.c] || 0) + 1; }
+    T.tried = true; T.showHint = true;
+    el.classList.add('err');
+    $('#tin').classList.remove('flash'); void $('#tin').offsetWidth; $('#tin').classList.add('flash');
+  }
+  return false;
+}
+function typeConsume(str) {
+  if (!T) return;
+  for (const c of Array.from(str)) {
+    if (!isHan(c)) continue;
+    const x = T.seq[T.pos];
+    if (!x) break;
+    if (typeJudge(c === x.c)) return;
+  }
+  typeDraw();
+}
+function typeDone() {
+  const sec = (performance.now() - T.t0) / 1000;
+  const cpm = sec > 0 ? Math.round(T.total / (sec / 60)) : 0;
+  const acc = Math.round(100 * T.first / T.total);
+  const kpc = +(T.keys / T.total).toFixed(2);
+  const errs = Object.keys(T.errs).map(c => {
+    const k = CH[c];
+    return `${esc(c)}${k ? ' <code>' + k.f + '</code>' : ''}`;
+  }).join('　');
+  $('#tcard').style.display = 'none';
+  $('#tres').innerHTML = `<h3 style="margin-top:0">${esc(T.name)}</h3>
+    <div class="stats"><div><b>${cpm}</b>字/分</div><div><b>${acc}%</b>一次打对</div><div><b>${kpc}</b>击键/字</div>
+    <div><b>${T.total}</b>字</div><div><b>${sec.toFixed(0)} 秒</b>用时</div></div>` +
+    (errs ? `<p>打错的字：${errs}</p>` : '<p>没有打错的字。</p>') +
+    '<p class="muted">击键数' + (T.code ? '包括打错重打的' : '是按键盘事件数的，仅供参考') + '；只打单字、用足简码时大约是 3.2，全打全码大约是 3.8。</p>' +
+    '<button class="act" id="tagain">再来一组</button>';
+  $('#tres').style.display = '';
+  $('#tagain').onclick = typeStart;
+  S.hist.push({ t: Date.now(), kind: '打字', name: T.name, n: T.total, cpm, acc, kpc });
+  save();
+  T = null;
+}
+$('#tstart').onclick = typeStart;
+let composing = false;
+const tin = $('#tin');
+tin.addEventListener('animationend', () => tin.classList.remove('flash'));
+tin.addEventListener('compositionstart', () => { composing = true; });
+tin.addEventListener('compositionend', () => {
+  composing = false;
+  setTimeout(() => { const v = tin.value; tin.value = ''; typeConsume(v); }, 0);
+});
+tin.addEventListener('input', e => {
+  if (composing || e.isComposing) return;
+  const v = tin.value; tin.value = ''; typeConsume(v);
+});
+tin.addEventListener('keydown', e => {
+  if (!T || T.code) return;
+  if (/^Key[A-Z]$|^Space$|^Semicolon$|^Quote$|^Digit[0-9]$|^Backquote$/.test(e.code)) T.keys++;
+});
+
+// ───────── 成绩 ─────────
+function drawGoals() {
+  const mastered = b => {
+    const rs = D.roots.filter(r => r.b === b);
+    const good = rs.filter(r => { const s = S.roots[r.t]; return s && s.n >= 2 && s.ok / s.n >= 0.9; }).length;
+    return [good, rs.length];
+  };
+  const best = (prefix, field, minN) => {
+    let v = null;
+    S.hist.forEach(h => { if (h.kind === '打字' && h.name.indexOf(prefix) === 0 && h.n >= (minN || 1) && h[field] != null) v = v === null ? h[field] : Math.max(v, h[field]); });
+    return v;
+  };
+  const goals = [];
+  [1, 2, 3, 4].forEach(b => {
+    const [g, n] = mastered(b);
+    goals.push([`第 ${b} 批字根${b === 1 ? '（主根）' : ''}`, '掌握 95% 以上', `${g}/${n}`, g >= 0.95 * n]);
+  });
+  const acc = (prefix, need, label, minN) => {
+    const v = best(prefix, 'acc', minN);
+    goals.push([label, need === 100 ? '全部一次打对' : `一次打对 ${need}% 以上`, v === null ? '还没练' : v + '%', v !== null && v >= need]);
+  };
+  acc('一简字', 100, '一简字', 26);
+  acc('只用主根的字', 95, '只用主根的字', 50);
+  acc('学完第 2 批', 95, '第 2 批字根能打的字', 50);
+  acc('学完第 3 批', 95, '第 3 批字根能打的字', 50);
+  acc('高频字第 1 级', 95, '高频字第 1 级', 50);
+  acc('高频字第 2 级', 95, '高频字第 2 级', 50);
+  acc('高频字第 3 级', 95, '高频字第 3 级', 50);
+  const cpm = best('二简字前 100 个', 'cpm', 50);
+  goals.push(['二简字前 100 个', '每分钟 40 字以上', cpm === null ? '还没练' : cpm + ' 字/分', cpm !== null && cpm >= 40]);
+  const done = goals.filter(g => g[3]).length;
+  $('#lgoal').innerHTML = `<div class="bar" style="margin-bottom:10px"><div style="width:${100 * done / goals.length}%"></div></div>` +
+    '<table><tr><th>验收项</th><th>标准</th><th>你的最好成绩</th><th></th></tr>' +
+    goals.map(g => `<tr><td>${g[0]}</td><td>${g[1]}</td><td>${g[2]}</td><td class="${g[3] ? 'pass' : 'todo'}">${g[3] ? '✓ 过关' : '未过'}</td></tr>`).join('') +
+    `</table><p>已过 ${done} / ${goals.length} 项。</p>`;
+}
+function drawLog() {
+  drawGoals();
+  const rows = [1, 2, 3, 4].map(b => {
+    const rs = D.roots.filter(r => r.b === b);
+    let seen = 0, n = 0, ok = 0, good = 0;
+    rs.forEach(r => { const s = S.roots[r.t]; if (s && s.n) { seen++; n += s.n; ok += s.ok; if (s.n >= 2 && s.ok / s.n >= 0.9) good++; } });
+    return `<tr><td>第 ${b} 批</td><td>${rs.length}</td><td>${seen}</td><td>${good}</td><td>${n ? Math.round(100 * ok / n) + '%' : '–'}</td></tr>`;
+  }).join('');
+  $('#lroot').innerHTML = `<table><tr><th>批次</th><th>字形数</th><th>练过</th><th>掌握（练过两次以上、九成答对）</th><th>总正确率</th></tr>${rows}</table>`;
+  const hs = S.hist.slice().reverse().slice(0, 60);
+  $('#ltype').innerHTML = hs.length ? '<table><tr><th>时间</th><th>类型</th><th>内容</th><th>数量</th><th>字/分</th><th>正确率</th><th>击键/字</th></tr>' +
+    hs.map(h => `<tr><td>${new Date(h.t).toLocaleString()}</td><td>${h.kind}</td><td>${esc(h.name)}</td><td>${h.n}</td>` +
+      `<td>${h.cpm == null ? (h.sec != null ? h.sec + ' 秒/个' : '') : h.cpm}</td><td>${h.acc}%</td><td>${h.kpc == null ? '' : h.kpc}</td></tr>`).join('') + '</table>'
+    : '<span class="muted">还没有成绩。</span>';
+}
+$('#lexport').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }));
+  a.download = '徐码练习成绩.json';
+  a.click();
+};
+$('#lclear').onclick = () => {
+  if (confirm('清空全部成绩？这一步不能撤销。')) { S = { roots: {}, chars: {}, hist: [] }; save(); drawLog(); }
+};
+
+drawKb();
+// 地址后面加 #key=g 可以直接打开某个键，方便从别处链接过来
+{
+  const m = /key=([a-z])/i.exec(location.hash);
+  if (m) { selKey = m[1].toLowerCase(); drawKb(); drawKey(selKey); }
+}
+window.__xuma = { get S() { return S; }, get R() { return R; }, get T() { return T; }, typeConsume, SETS, CH };
+})();
+</script>
+</body>
+</html>
