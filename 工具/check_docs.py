@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-核对教程里写的拆分、编码、候选位置是否和词库一致，顺带检查文档之间的链接和引用的图片。
+核对教程里写的拆分、编码、候选位置是否和词库一致，顺带检查文档之间的链接和引用的图片，
+以及会让网页版（GitHub Pages）构建出错的写法。
 
     python 工具/check_docs.py                    # 自动找 Rime 用户目录
     python 工具/check_docs.py --rime-dir D:/Rime
@@ -104,7 +105,7 @@ class Env:
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--rime-dir')
-    ap.add_argument('paths', nargs='*', help='要检查的文件或目录，默认是 README.md、教程/、口诀/、视频/、归档/')
+    ap.add_argument('paths', nargs='*', help='要检查的文件或目录，默认是 README.md、教程/、口诀/、数据/、练习/、视频/、归档/')
     args = ap.parse_args()
     try:
         sys.stdout.reconfigure(errors='replace')
@@ -112,8 +113,8 @@ def main():
         pass
 
     env = Env(args.rime_dir)
-    targets = args.paths or [os.path.join(ROOT, 'README.md'), os.path.join(ROOT, '教程'), os.path.join(ROOT, '口诀'),
-                             os.path.join(ROOT, '视频'), os.path.join(ROOT, '归档')]
+    targets = args.paths or [os.path.join(ROOT, 'README.md')] + [
+        os.path.join(ROOT, d) for d in ('教程', '口诀', '数据', '练习', '视频', '归档')]
     files = []
     for t in targets:
         if os.path.isdir(t):
@@ -142,6 +143,8 @@ def main():
                     env.counts[kind] += 1
                     if not os.path.exists(target):
                         errors.append(where + '%s指向的文件不存在：%s' % (kind, href))
+            if '{{' in line or '{%' in line:           # 在代码块里也不行：Jekyll 先处理模板，再解析 Markdown
+                errors.append(where + '这一行有 {{ 或 {%，发布成网页时会被当成模板语法，请换一种写法')
             errors += [where + e for e in env.check(line)]
 
     c = env.counts

@@ -8,3 +8,7 @@
 
 # Python 的缓存
 __pycache__/
+
+# 在本地预览网站时 Jekyll 生成的东西
+_site/
+.jekyll-cache/

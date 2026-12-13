@@ -1,0 +1,11 @@
+# GitHub Pages 的设置：把这个仓库发布成网站，字根图、练习器这些网页就能直接在线打开。
+# 开启方法：仓库的 Settings → Pages，Source 选 Deploy from a branch，分支选 main、目录选 / (root)。
+title: 徐码简体入门
+description: 对形码零基础用户友好的徐码教程，只讲简体
+lang: zh-CN
+
+# 用和 GitHub 网页同一套 Markdown 解析，表格、任务列表、折叠的答案才和在 GitHub 上看到的一样
+markdown: CommonMarkGhPages
+commonmark:
+  options: ["UNSAFE", "FOOTNOTES"]
+  extensions: ["table", "strikethrough", "autolink", "tagfilter", "tasklist"]
