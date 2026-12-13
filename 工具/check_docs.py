@@ -104,7 +104,7 @@ class Env:
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--rime-dir')
-    ap.add_argument('paths', nargs='*', help='要检查的文件或目录，默认是 README.md、教程/、口诀/、视频/')
+    ap.add_argument('paths', nargs='*', help='要检查的文件或目录，默认是 README.md、教程/、口诀/、视频/、归档/')
     args = ap.parse_args()
     try:
         sys.stdout.reconfigure(errors='replace')
@@ -113,7 +113,7 @@ def main():
 
     env = Env(args.rime_dir)
     targets = args.paths or [os.path.join(ROOT, 'README.md'), os.path.join(ROOT, '教程'), os.path.join(ROOT, '口诀'),
-                             os.path.join(ROOT, '视频')]
+                             os.path.join(ROOT, '视频'), os.path.join(ROOT, '归档')]
     files = []
     for t in targets:
         if os.path.isdir(t):

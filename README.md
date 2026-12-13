@@ -29,7 +29,8 @@
 视频/    做教程视频用的：每课的分镜脚本（旁白和画面）、播放器、字体清单。怎么用见 视频/README.md
 工具/    build_data.py 生成上面的文件；check_docs.py 核对教程；build_video.py 编译和渲染视频；
          compare_table.py 比对别的拆分表；get_strokes.py 补笔画轮廓；几个 .tsv 是数据
-资料/    别人做的字根图和规则解读，仅作参考，和词库有出入的地方见附录
+归档/    徐码官方和开发者发布的原件：两张字根图、一份拆分规则解读。只作对照，学字根请用 数据/ 里的；
+         和本教程不一致的地方见 归档/README.md 和附录
 New/     群里 2025 年流传的拆分表和一份手机键盘配置，比对结果见附录
 ```
 
@@ -72,10 +73,13 @@ python 工具/get_strokes.py 字字字                 # 给 笔画轮廓.tsv �
 | `部件.tsv` | GB2312 每个字由哪些部件组成，用来找出不能按部件直觉拆的字 | cjkvi-ids（基于 CHISE IDS，GPLv2） |
 | `笔画轮廓.tsv` | 笔画分组里用到的字，每一笔的轮廓 | Make Me a Hanzi（Arphic Public License） |
 
+## 温馨提示
+
+教程里写的候选位置（打完编码以后哪个字排第一）是按方案的默认设置推算的，并用 librime 1.10 实际模拟按键验证过；教程里写到的快捷键在小狼毫（librime 1.17）上实测过。如果你改过方案的开关，比如用 `Ctrl+Shift+O` 换了常用字的排法（见 [第 2 课](教程/02-准备.md) 的「用得上的开关」），候选的先后就可能和教程写的不一样。这不是出了错，以你输入法里实际看到的为准。
+
 ## 已知的限制
 
 - 只覆盖简体。繁体字专用的字根没有讲。
-- 候选位置（哪个字排第一）是按方案的默认设置推算的，并用 librime 1.10 实际模拟按键验证过；教程里写到的快捷键在小狼毫（librime 1.17）上实测过。改了方案的开关以后，候选位置可能不同。
 - 没有独立字符的 24 个字根，字根表、字根图和练习器里都照着例字画了出来，不依赖字体。另有二十来个字根用的是生僻的 Unicode 字符（扩展 B 区等），缺少字体的电脑上会显示成方框；Windows 自带的 SimSun-ExtB 能显示它们，表里也都同时给出了名字和例字。
 
 ## 来源和致谢
@@ -83,6 +87,7 @@ python 工具/get_strokes.py 字字字                 # 给 笔画轮廓.tsv �
 - 徐码由徐国银先生发明。官网的版权声明允许非商业性地复制和散发，不允许修改、改编。本仓库不包含码表和方案文件。
 - Rime 方案、全字拆分表由 forfudan（朱宇浩）维护。
 - 拆分规则的表述依据官网的《更新说明》；整理时参考了 Litles 在徐码官方群②里的规则解读。
+- [`归档/`](归档/) 里存着三份原件：徐码官方的全字根图、forfudan 绘制的简化字字根图、Litles 的规则解读，版权归各自的作者。
 - 字频数据：Jun Da, Modern Chinese Character Frequency List, <https://lingua.mtsu.edu/chinese-computing/statistics/>。公开发布本仓库之前，请确认它的使用条款。
 - 部件数据：cjkvi-ids <https://github.com/cjkvi/cjkvi-ids>，基于 CHISE IDS 数据库，GPLv2。`工具/部件.tsv` 是它的 GB2312 子集。
 - 笔画轮廓：Make Me a Hanzi <https://github.com/skishore/makemeahanzi> 的 graphics.txt，派生自文鼎（Arphic）的 PL KaitiM GB 和 PL UKai 字体，Arphic Public License。`工具/笔画轮廓.tsv` 是其中 144 个字的轮廓，`数据/字形/`、`数据/拆分图/`、两个 .html 和视频里的图样由它画出。

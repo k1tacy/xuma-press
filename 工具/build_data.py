@@ -1041,6 +1041,8 @@ def main():
     write(os.path.join(out, '口诀', '字根口诀.md'), ''.join(md))
 
     # ───────────── 数据/字根图.html ─────────────
+    # 每个键右上角的一简字（.j1）默认不显示，由标题旁的「显示一简字」开关控制。开关是一个藏起来的复选框（#j1sw）
+    # 加一个 label，显示和隐藏全靠 CSS 的 :checked，不用脚本；打印时按开关当时的状态来。
     j1 = dict(jian1)
     zdark = {'折': '#b93a32', '横': '#1f6fb2', '竖': '#2e7d4f', '撇': '#b0700c', '点': '#7b3fa0'}
 
@@ -1104,16 +1106,27 @@ def main():
 * { box-sizing: border-box; }
 body { margin: 0; padding: 14px 18px; color: #1f2328;
   font: 15px/1.45 "Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC","SimSun-ExtB","SimSun-ExtG",sans-serif; }
-h1 { font-size: 22px; margin: 0 0 2px; }
+h1 { display: inline-block; font-size: 22px; margin: 0 0 2px; }
 h2 { font-size: 20px; margin: 0 0 2px; }
 .sub { color: #6e7781; font-size: 13px; margin-bottom: 10px; }
 .page { width: 1500px; page-break-after: always; margin-bottom: 26px; }
+#j1sw { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.sw { display: inline-block; position: relative; margin-left: 16px; padding-left: 36px; font-size: 13px; color: #424a53; cursor: pointer; user-select: none; }
+.sw::before, .sw::after { content: ""; position: absolute; transition: all .15s; }
+.sw::before { left: 0; top: 1px; width: 30px; height: 16px; border-radius: 8px; background: #afb8c1; }
+.sw::after { left: 2px; top: 3px; width: 12px; height: 12px; border-radius: 6px; background: #fff; }
+#j1sw:checked ~ .sw::before { background: #0969da; }
+#j1sw:checked ~ .sw::after { left: 16px; }
+#j1sw:focus-visible ~ .sw { outline: 2px solid #0969da; outline-offset: 2px; border-radius: 4px; }
+#j1sw:checked ~ .row .j1 { display: inline; }
+.j1n { display: none; }
+#j1sw:checked ~ .legend .j1n { display: block; }
 .row { display: flex; gap: 6px; margin-bottom: 6px; }
 .r1 { margin-left: 3.2%%; } .r2 { margin-left: 8%%; }
 .key { width: 9.35%%; min-height: 172px; border: 1px solid #c9d1d9; border-radius: 8px; padding: 5px 7px; }
 .z折 { background: #f8e1e1; } .z横 { background: #dfecfa; } .z竖 { background: #e0f2dd; } .z撇 { background: #fcefd3; } .z点 { background: #ece3f8; }
 .hd { display: flex; justify-content: space-between; align-items: baseline; }
-.hd b { font-size: 21px; } .j1 { font-size: 17px; color: #57606a; }
+.hd b { font-size: 21px; } .j1 { display: none; font-size: 17px; color: #57606a; }
 .v { font-size: 25px; line-height: 1.3; text-align: center; }
 .u { font-size: 15px; text-align: center; border-bottom: 1px dashed #b6bec7; padding-bottom: 3px; margin-bottom: 4px; word-spacing: 2px; }
 .s { font-size: 18px; line-height: 1.5; }
@@ -1136,15 +1149,22 @@ i.x { color: #cf222e; font-weight: bold; }
 .txt .sv svg { width: 30px; height: 30px; vertical-align: -5px; }
 .cap { font-size: 13px; line-height: 1.2; color: #424a53; }
 .cap i { font-size: 11px; }
-@media print { body { padding: 0; } .page { width: auto; margin: 0; } }
+/* 打印：版面仍按 1500px 排，再整体缩到 A4 横放的可打印宽度（283mm，约 1069px），每一页正好一张纸；底色照常印出来 */
+@media print {
+  body { padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { margin: 0; zoom: .71; }
+  .sw { display: none; }
+}
 </style></head><body>
 <div class="page">
-<h1>徐码简体字根图</h1>
+<input type="checkbox" id="j1sw" autocomplete="off">
+<h1>徐码简体字根图</h1><label class="sw" for="j1sw">显示一简字</label>
 <div class="sub">新徐码 2023-01-15 码表 · forfudan 的 Rime 方案（词库版本 %s）· 只列简体字用得到的字根 · 由 工具/build_data.py 生成</div>
 %s
 <div class="legend">
 <span class="z折">折区 A–D</span><span class="z横">横区 E–J</span><span class="z竖">竖区 K–O</span><span class="z撇">撇区 P–V</span><span class="z点">点区 W–Z</span><br>
-每个键从上到下：键名和一简字；首主根（小码 v）；第二主根（小码 u，同一行的形状都算同一个码）；副根，按常用程度从高到低排。<br>
+每个键从上到下：键名；首主根（小码 v）；第二主根（小码 u，同一行的形状都算同一个码）；副根，按常用程度从高到低排。<br>
+<div class="j1n">键名右边的字是一简字：打这个键再按空格，出来的就是它。这是 forfudan 方案的一简，和官方码表、官方字根图上印的不完全相同。</div>
 字根后面的小字母是小码，<i class="x">红色</i>表示它不是读音的首字母；灰色小字是变形。没有独立字符的形状是照着例字描出来的，它在哪个字里见第二页。<br>
 分区歌：折，丝耳女尸；横，王手石草木土；竖，日虫山目口；撇，竹鱼禾月人心金；点，宝火言水。　单笔画：横 Gu　竖 Ku　撇 Pu　点、捺 Wu　顺时针的折 Bu　逆时针的折 Cu。
 </div>
@@ -1237,7 +1257,8 @@ p { margin: 0 0 12px; color: #57606a; max-width: 980px; }
     cov_j2 = sum(freq.get(t, 0) for t in set(t for _, t in j2_chars) - set(j1.values()))
     md = ['# 简码表\n', stamp, '''
 简码就是全码的前一、二、三位：打到这里按空格，排在第一位的就是这个字。
-本表是 forfudan 方案的设置，和官方码表、字根图角上印的一简字不完全相同。
+本表是 forfudan 方案的设置，和官方码表不完全相同；[`归档/`](../归档/) 里两张字根图角上印的一简字是官方码表的，和本表对不上时以本表为准。
+[`字根图.html`](字根图.html) 默认不显示一简字，打开页面上的「显示一简字」开关以后，显示的就是本表这 26 个字。
 
 ## 一级简码（26 个字，占日常文本约 %s）
 
