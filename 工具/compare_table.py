@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-把另一份徐码拆分表和你电脑上正在用的拆分表逐字比对，看基准要不要换。
+把另一份徐码拆分表和 Rime 方案自带的拆分表逐字比对，看两份表差在哪里。
 
-    python 工具/compare_table.py New/CJK-J.dict.txt
-    python 工具/compare_table.py New/CJK-J.dict.txt --all      # 列出全部全码不同的字
+    python 工具/compare_table.py 归档/CJK-J.dict.txt
+    python 工具/compare_table.py 归档/CJK-J.dict.txt --all      # 列出全部全码不同的字
 
 要比对的表每行三列，用 TAB 分隔：字、全码（大码大写、小码小写）、拆分。
-正在用的表是 <Rime 用户目录>/opencc/xuma_forfudan_chaifen.txt。
+方案自带的表是 <Rime 用户目录>/opencc/xuma_forfudan_chaifen.txt，也就是本教程的基准。
+Rime 用户目录会自动找，找不到时用 --rime-dir 指定。
 """
 import argparse
 import collections
@@ -43,7 +44,7 @@ def by_block(chars):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('table', help='要比对的拆分表')
-    ap.add_argument('--rime-dir')
+    ap.add_argument('--rime-dir', help='Rime 用户目录（里面有 %s）' % B.CHAIFEN_NAME.replace(os.sep, '/'))
     ap.add_argument('--all', action='store_true', help='列出全部全码不同的字（默认只列前 40 个）')
     args = ap.parse_args()
     try:
@@ -63,13 +64,13 @@ def main():
                 continue
             new[p[0]] = (B.tokens(p[2]), p[1])
     print('要比对的表：%d 字%s' % (len(new), '（另有 %d 行不是三列，已跳过）' % bad if bad else ''))
-    print('正在用的表：%d 字' % len(old))
+    print('方案自带的表：%d 字' % len(old))
 
     only_new = [c for c in new if c not in old]
     only_old = [c for c in old if c not in new]
     both = [c for c in new if c in old]
     print('只在要比对的表里：%d 字（%s）' % (len(only_new), by_block(only_new)))
-    print('只在正在用的表里：%d 字（%s）' % (len(only_old), by_block(only_old)))
+    print('只在方案自带的表里：%d 字（%s）' % (len(only_old), by_block(only_old)))
 
     code_diff = [c for c in both if new[c][1] != old[c][1]]
     note_diff = [c for c in both if new[c][1] == old[c][1] and new[c][0] != old[c][0]]
@@ -83,7 +84,7 @@ def main():
     for c in gb_diff:
         print('  %s  %s（%s）→ %s（%s）' % (c, old[c][1], ''.join(old[c][0]), new[c][1], ''.join(new[c][0])))
     if not gb_missing and not gb_diff:
-        print('  简体常用字的编码完全一样，教程的基准不用换。')
+        print('  这 %d 个字的全码完全一样：只打简体的话，两份表没有区别。' % len(gb))
 
     # 写法不同：同一个位置上的字根换了记号
     swap = collections.Counter()
@@ -94,7 +95,7 @@ def main():
                 if x != y:
                     swap[(x, y)] += 1
     if swap:
-        print('\n同一个字根的两种写法（正在用的 → 要比对的，出现次数）：')
+        print('\n同一个字根的两种写法（方案自带的 → 要比对的，出现次数）：')
         print('  ' + '　'.join('%s → %s（%d）' % (x, y, n) for (x, y), n in swap.most_common(30)))
 
     if code_diff:
