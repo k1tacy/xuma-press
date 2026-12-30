@@ -11,8 +11,10 @@
 """
 
 import argparse
+from collections import Counter
 from contextlib import contextmanager
 import ctypes as C
+from itertools import product
 import json
 import os
 from pathlib import Path
@@ -36,13 +38,14 @@ PUNCTUATION = {
 
 OPTIONS = (
     "yuhao_char_only", "yuhao_char_first", "cjk",
-    "xuma_press_collision", "xuma_postpone_full_code", "forfudan_single_char_only_for_full_code",
+    "xuma_press_collision", "xuma_press_single_first", "xuma_postpone_full_code", "forfudan_single_char_only_for_full_code",
     "yuhao_autocompletion_filter", "traditionalization", "simplification", "chaifen",
 )
 
 SCHEMA = "xuma_forfudan"
 DLL = Path(r"C:\Program Files\Rime\weasel-0.17.4\rime.dll")
 COLLISION_OPTION = "xuma_press_collision"
+SHORT_OPTION = "xuma_press_single_first"
 MATRIX = {
     "常用字过滤": {"yuhao_char_first": False, "yuhao_char_only": True},
     "全字集原排序": {"yuhao_char_first": False, "cjk": True},
@@ -325,18 +328,6 @@ def first(snapshot):
     return snapshot["auto_commit"] or next(iter(snapshot["candidates"]), None)
 
 
-def only_promoted(off, on, max_group):
-    if off == on:
-        return True
-    if not on or on[0] not in off:
-        return False
-    start = off.index(on[0])
-    return any(
-        on == off[start:end] + off[:start] + off[end:]
-        for end in range(start + 1, min(len(off), start + max_group) + 1)
-    )
-
-
 def check_collisions(rime, rules, matrix):
     """Compare complete candidate streams with the overlay enabled and disabled."""
     profiles = {"默认": {}, **(MATRIX if matrix else {})}
@@ -355,11 +346,11 @@ def check_collisions(rime, rules, matrix):
             "full_first_is_high_when_disabled": 0, "full_first_is_next_when_enabled": 0,
             "unchanged_full": 0, "selected_both": None if options else 0, "failures": {},
         }
-        for full, (high, nxt) in rules.items():
+        for full, (high, *promoted) in rules.items():
             short = full[:3]
             short_high = first(on[short]) == high
             full_high = first(off[full]) == high
-            full_next = first(on[full]) == nxt
+            full_next = on[full]["candidates"][:len(promoted)] == promoted
             counts["short_first_is_high"] += short_high
             counts["full_first_is_high_when_disabled"] += full_high
             counts["full_first_is_next_when_enabled"] += full_next
@@ -370,10 +361,15 @@ def check_collisions(rime, rules, matrix):
             off_list, on_list = off[full]["candidates"], on[full]["candidates"]
             if off[full]["auto_commit"] != on[full]["auto_commit"]:
                 errors.append("四码自动上屏结果改变")
-            # OpenCC may expand one moved candidate into a contiguous group (e.g. 锫 → 錇/鉳).
-            max_group = len(on_list) if options.get("traditionalization") or options.get("simplification") else 1
-            if not only_promoted(off_list, on_list, max_group):
-                errors.append("除首选外的候选或次序改变")
+            if options.get("traditionalization") or options.get("simplification"):
+                # OpenCC may expand one moved candidate into multiple forms or merge equivalent forms.
+                order_ok = set(off_list) == set(on_list)
+            elif off_list == on_list and not full_high:
+                order_ok = True
+            else:
+                order_ok = on_list == promoted + [ch for ch in off_list if ch not in promoted]
+            if not order_ok:
+                errors.append("候选丢失或改变了非指定候选的顺序")
             require_literal_first = not (
                 options.get("traditionalization") or options.get("simplification") or options.get("xuma_postpone_full_code")
             )
@@ -381,20 +377,65 @@ def check_collisions(rime, rules, matrix):
                 if not short_high or not full_high or not full_next:
                     errors.append("三码/四码首选不符合规则")
             if not options:
-                picked = [rime.select(full, text) for text in (nxt, high)]
-                if [item["commit"] for item in picked] != [nxt, high]:
+                want = [*promoted, high]
+                picked = [rime.select(full, text) for text in want]
+                if [item["commit"] for item in picked] != want:
                     errors.append(f"键选失败：{picked}")
                 else:
                     counts["selected_both"] += 1
             if errors:
                 counts["failures"][full] = {
-                    "expected": [high, nxt], "message": errors,
+                    "expected": [high, *promoted], "message": errors,
                     "short_first": first(on[short]), "off_first": first(off[full]), "on_first": first(on[full]),
                 }
         checks[profile] = counts
         for name, value in previous.items():
             rime.option(name, value)
     return checks
+
+
+def check_short_order(rime, scan):
+    pages = {
+        'zds': '汜 涌 诵 湧 记得', 'hco': '茹 茄', 'frj': '斩 轨 堑 匠 蜇',
+        'zdsy': '涌 诵', 'hcov': '茄 茹 𬞎', 'frjc': '轨 堑 斩 娎',
+        'zdsk': '记得', 'hcoo': '药品', 'frja': '逝去',
+    }
+    keys = {
+        'zds1': '汜', 'zds2': '涌', 'zds3': '诵', 'hco1': '茹', 'hco2': '茄',
+        'frj1': '斩', 'frj2': '轨', 'frj3': '堑',
+        'fbu2': '韦', 'bas2': '隶', 'zeu2': '汁', 'iov2': '杏', 'syu2': '肪',
+    }
+    result = {"default_enabled": rime.option(SHORT_OPTION), "changes": 0, "codes": 0, "failures": {}}
+    failures = result["failures"]
+    for code, expected in pages.items():
+        expected = expected.split()
+        actual = rime.probe(code, len(expected))
+        if (actual['candidates'] or [actual['auto_commit']])[:len(expected)] != expected:
+            failures[code] = actual
+    for code, expected in keys.items():
+        actual = rime.probe(code)
+        if actual['input'] or actual['auto_commit'] != expected:
+            failures[code] = actual
+    codes = pages
+    if scan:
+        codes = map(''.join, product('abcdefghijklmnopqrstuvwxyz', repeat=3))
+    for code in codes:
+        rime.option(SHORT_OPTION, False)
+        off = rime.probe(code)
+        rime.option(SHORT_OPTION, True)
+        on = rime.probe(code)
+        result['codes'] += 1
+        result['changes'] += off != on
+        if (Counter(off['candidates']) != Counter(on['candidates']) or off['input'] != on['input']
+                or off['auto_commit'] != on['auto_commit'] or (len(code) == 4 and off != on)):
+            failures[code] = {'关闭': off, '开启': on}
+    rime.option('yuhao_autocompletion_filter', True)
+    for code, first_char, excluded in [('zds', '汜', '涌诵'), ('hco', '茹', '茄'), ('frj', '斩', '轨堑')]:
+        actual = rime.probe(code)
+        if first(actual) != first_char or any(ch in actual['candidates'] for ch in excluded):
+            failures[code + '/精确匹配'] = actual
+    rime.option('yuhao_autocompletion_filter', False)
+    return result
 
 
 def main():
@@ -409,6 +450,8 @@ def main():
     parser.add_argument("--check-punctuation", action="store_true", help="验证所有标点的实际提交和默认候选位次")
     parser.add_argument("--check-collisions", type=Path, metavar="LUA", help="校验生成的四码碰撞规则表")
     parser.add_argument("--matrix", action="store_true", help="额外核对常用字、繁简、后置等方案开关")
+    parser.add_argument("--check-short-order", action="store_true", help="核对三码顺序和数字键实际提交")
+    parser.add_argument("--scan-short-order", action="store_true", help="同时遍历全部三码，核对重排不增删候选")
     parser.add_argument("--limit", type=int, default=12, help="输出前 N 个候选，0 表示输出全部")
     args = parser.parse_args()
     if args.limit < 0:
@@ -417,6 +460,8 @@ def main():
         parser.error("--matrix 需要 --check-collisions")
     if args.check_collisions and args.option:
         parser.error("--check-collisions 会测试方案默认开关，不与 --option 同时使用")
+    if (args.check_short_order or args.scan_short_order) and args.option:
+        parser.error("三码排序测试使用默认开关，不与 --option 同时使用")
     if not args.dll.is_file() or not args.rime_dir.is_dir():
         parser.error("请通过 --dll 与 --rime-dir 指定已安装的小狼毫 DLL 与 Rime 用户方案目录")
     sys.stdout.reconfigure(encoding="utf-8")
@@ -437,6 +482,9 @@ def main():
                 [filters.index(name) for name in required] == sorted(filters.index(name) for name in required)
             )
             failed |= not (result["overlay_default_enabled"] and result["overlay_filter_in_order"])
+        if args.check_short_order or args.scan_short_order:
+            result["short_order"] = short = check_short_order(rime, args.scan_short_order)
+            failed |= not short["default_enabled"] or bool(short["failures"])
         probes = result["probes"] = {}
         for code in args.codes or PUNCTUATION:
             marks = PUNCTUATION.get(code)

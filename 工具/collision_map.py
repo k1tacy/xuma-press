@@ -6,7 +6,8 @@ from pathlib import Path
 
 
 MAP_FILE = Path(__file__).resolve().parents[1] / 'Rime' / 'lua' / 'xuma_press_collisions.lua'
-ROW = re.compile(r"    ([a-z]{4}) = \{'(.)', '(.)'\},")
+CHARS_FILE = MAP_FILE.with_name('xuma_press_chars.lua')
+ROW = re.compile(r"    ([a-z]{4}) = \{('[^']'(?:, '[^']')+)\},")
 
 
 def candidates(entries, charset):
@@ -19,7 +20,7 @@ def candidates(entries, charset):
 
 
 def derive(cands, full_codes, freq):
-    """只在最高频字已有前三码首选、次字原本无首选时让位。"""
+    """四码原首选有自己的三简时，将原本没有首选打法的同码字提到它前面。"""
     first = defaultdict(set)
     for code, chars in cands.items():
         if chars:
@@ -33,18 +34,19 @@ def derive(cands, full_codes, freq):
                        key=lambda ch: (-freq.get(ch, 0), ch))
         if len(group) < 2:
             continue
-        high, other = group[:2]
+        current = chars[0]
         counts['groups'] += 1
-        if freq.get(high, 0) == freq.get(other, 0) or chars[0] != high:
+        needy = [ch for ch in group if ch != current and not first[ch]]
+        if current not in group:
             counts['not_first'] += 1
-        elif any(len(c) < 3 for c in first[high]):
+        elif any(len(c) < 3 for c in first[current]):
             counts['already_shorter'] += 1
-        elif first[other]:
+        elif not needy:
             counts['other_has_first'] += 1
-        elif code[:3] not in first[high]:
+        elif code[:3] not in first[current]:
             counts['prefix_occupied' if cands.get(code[:3]) else 'prefix_empty'] += 1
         else:
-            rules[code] = (high, other)
+            rules[code] = (current, *needy)
     return rules, counts
 
 
@@ -55,23 +57,39 @@ def read_rules(path=MAP_FILE):
         raise ValueError('四码让位表格式有误：%s' % path)
     for number, line in enumerate(lines[2:-1], 3):
         item = ROW.fullmatch(line)
-        if not item or item[1] in rules or item[2] == item[3]:
+        if not item or item[1] in rules:
             raise ValueError('四码让位表第 %d 行格式有误或重复：%s' % (number, line))
-        code, high, other = item.groups()
-        rules[code] = (high, other)
+        code, row = item.groups()
+        chars = tuple(re.findall(r"'([^'])'", row))
+        if len(set(chars)) != len(chars):
+            raise ValueError('四码让位表第 %d 行有重复候选' % number)
+        rules[code] = chars
     return rules
 
 
 def write_rules(rules):
     lines = ['-- 由 python 工具/build_data.py --refresh-collisions 生成，不要手改。', 'return {']
-    lines.extend("    %s = {'%s', '%s'}," % (code, high, other)
-                 for code, (high, other) in sorted(rules.items()))
+    lines.extend('    %s = {%s},' % (code, ', '.join(repr(ch) for ch in chars))
+                 for code, chars in sorted(rules.items()))
     with MAP_FILE.open('w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(lines + ['}', '']))
 
 
 def apply(cands, rules):
-    for code, (high, other) in rules.items():
+    for code, (current, *promote) in rules.items():
         chars = cands.get(code, [])
-        if chars and chars[0] == high and other in chars:
-            chars.insert(0, chars.pop(chars.index(other)))
+        if chars and chars[0] == current and all(ch in chars for ch in promote):
+            chars[:] = promote + [ch for ch in chars if ch not in promote]
+
+
+def short_char_data(gb, charset, han):
+    def literal(name, chars):
+        chars = ''.join(sorted(chars))
+        lines = [chars[i:i + 96] for i in range(0, len(chars), 96)]
+        return '    %s = [[\n%s\n    ]],' % (name, '\n'.join(lines))
+
+    gb = set(gb)
+    return '\n'.join([
+        '-- 由 python 工具/build_data.py --refresh-collisions 生成，不要手改。',
+        'return {', literal('gb', gb), literal('other_common', (charset & han.keys()) - gb), '}', '',
+    ])

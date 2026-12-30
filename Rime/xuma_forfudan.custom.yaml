@@ -1,8 +1,11 @@
 patch:
   "schema/name": 尔雅·徐码·教案版
-  "switches/@next":
-    name: xuma_press_collision
-    states: [原四码顺序, 四码重码让位]
-    reset: 1
+  "switches/+":
+    - name: xuma_press_collision
+      states: [原四码顺序, 四码重码让位]
+      reset: 1
+    - name: xuma_press_single_first
+      states: [原三码顺序, 三码单字优先]
+      reset: 1
   # 在上游 20230915 方案中过完常用字筛选，再调整顺序；此时还没做繁简转换。
   "engine/filters/@before 5": lua_filter@*xuma_press
