@@ -413,7 +413,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--rime-dir', help='Rime 用户目录（里面有 %s）' % DICT_NAME)
     ap.add_argument('--out', default=ROOT, help='输出到哪个仓库根目录（默认是本脚本的上一级）')
-    ap.add_argument('--refresh-collisions', action='store_true', help='按本仓库字频重新生成 Rime 四码让位表')
+    ap.add_argument('--refresh-collisions', action='store_true', help='重新生成 Rime 四码让位表和三码排序字集')
     args = ap.parse_args()
     try:
         sys.stdout.reconfigure(errors='replace')
@@ -637,10 +637,12 @@ def main():
     # ── 候选顺序、简码 ──
     cands = collisions.candidates(entries, charset)
     rules, collision_counts = collisions.derive(cands, {c: chaifen[c][1].lower() for c in gb}, freq)
+    short_chars = collisions.short_char_data(gb2312_chars(), charset, chaifen)
     if args.refresh_collisions:
         collisions.write_rules(rules)
-    elif rules != collisions.read_rules():
-        sys.exit('四码让位表和词库或字频不一致。请核对基础方案，确认后用 --refresh-collisions 重新生成。')
+        write(collisions.CHARS_FILE, short_chars)
+    elif rules != collisions.read_rules() or short_chars != collisions.CHARS_FILE.read_text(encoding='utf-8'):
+        sys.exit('Rime 候选排序数据和词库或字频不一致。请核对基础方案，确认后用 --refresh-collisions 重新生成。')
     original_first = {ts[0] for ts in cands.values() if ts}
     collisions.apply(cands, rules)
     best = {}                                    # 字 → 它排第一的最短编码
@@ -1459,15 +1461,15 @@ p { margin: 0 0 12px; color: #57606a; max-width: 980px; }
     md.append('''
 ## 四码重码让位
 
-GB2312 里有 %d 组字的规则全码相同且都是四码。其中 %d 组满足教案版的让位条件；另有 %d 组的前三码已被其他候选占用，保持原样。没有新增三简条目。对本仓库字频前 %d 的字，没有任何首选打法的字由 %d 个减到 %d 个。这个数字不是全码重码组数，也不是连续输入实测的选重率。
+GB2312 里有 %d 组字的规则全码相同且都是四码。其中 %d 组满足教案版的让位条件；另有 %d 组的前三码已被其他候选占用，不做四码让位。没有新增三简条目。对本仓库字频前 %d 的字，没有精确首选打法的字由 %d 个减到 %d 个。这个数字不是全码重码组数，也不是连续输入实测的选重率。三码补全候选可用数字键选，例如 `zds3` 出「诵」、`frj3` 出「堑」；这类四键打法不计入精确首选。
 
-| 三简首选 | 四码 | 原首选 | 教案版首选 |
+| 三简首选 | 四码 | 原首选 | 教案版前置候选（按顺序） |
 |:--|:--|:--|:--|
 ''' % (collision_counts['groups'], len(rules), collision_counts['prefix_occupied'], TOP_COMMON, before_common, len(nf_common)))
-    for full, (high, other) in sorted(rules.items(), key=lambda pair: (-freq[pair[1][0]], pair[0])):
-        md.append('| `%s` %s | `%s` | %s | %s |\n' % (full[:3], high, full, high, other))
+    for full, (current, *promote) in sorted(rules.items(), key=lambda pair: (-freq.get(pair[1][0], 0), pair[0])):
+        md.append('| `%s` %s | `%s` | %s | %s |\n' % (full[:3], current, full, current, '、'.join(promote)))
     md.append('''
-## 常用 %d 字里需要选重的字（%d 个）
+## 常用 %d 字里没有精确首选打法的字（%d 个）
 
 这些字在统计口径下没有首选打法。打全码后，按 `;` 选第二位、按 `'` 选第三位。括号里标出该字的候选位置和当前首选。
 
