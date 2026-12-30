@@ -53,6 +53,31 @@ code { font-family:Consolas,"Courier New",monospace; background:#eef1f4; padding
 #rq .fb { min-height:1.7em; font-size:17px; }
 .bar { height:6px; background:#e6eaef; border-radius:3px; overflow:hidden; }
 .bar > div { height:100%; background:var(--acc); width:0; }
+/* 屏幕键盘：和实体键盘走同一个判题入口。 */
+.screen-pad { max-width:600px; margin:12px auto 0; }
+.screen-pad summary { color:var(--acc); cursor:pointer; padding:8px 0; }
+.pad-keys { display:grid; gap:5px; }
+.pad-row { display:grid; grid-template-columns:repeat(var(--keys), minmax(0, 1fr)); gap:4px; }
+.pad-row[data-letters="9"] { margin-inline:5%; }
+.pad-row[data-letters="7"] { margin-inline:15%; }
+.pad-row.tools { grid-template-columns:1fr 1.6fr 1fr; margin-top:2px; }
+.pad-keys button { min-width:0; min-height:44px; padding:0; border:1px solid var(--line); border-radius:6px;
+  color:var(--fg); background:#f6f8fa; font-weight:600; cursor:pointer; touch-action:manipulation; user-select:none; }
+.pad-keys button:active { color:#fff; background:var(--acc); }
+.pad-keys button:focus-visible, .screen-pad summary:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+.pad-keys button:disabled { color:var(--muted); cursor:default; }
+#tcard.with-pad #ttext { max-height:7em; overflow:auto; overscroll-behavior:contain; }
+@media (max-width:600px) {
+  main { padding-inline:8px; }
+  .row label { max-width:100%; }
+  .row select { max-width:calc(100vw - 92px); }
+  #rcard, #tcard { padding:10px; }
+  #rq { padding:8px 4px 0; }
+  #rq .glyph { font-size:74px; min-height:90px; }
+  #rq .glyph svg { max-width:96px; max-height:96px; }
+  .pad-row { gap:3px; }
+  #tcard.with-pad #ttext { max-height:5em; min-height:0; font-size:23px; }
+}
 /* 打字练习 */
 #ttext { font-size:26px; line-height:2; letter-spacing:3px; word-break:break-all; min-height:80px; }
 #ttext span { border-bottom:3px solid transparent; }
@@ -115,7 +140,7 @@ code { font-family:Consolas,"Courier New",monospace; background:#eef1f4; padding
       <label><input type="checkbox" id="rdesc"> 显示说明</label>
       <button class="act" id="rstart">开始</button>
     </div>
-    <p class="muted">看着字根，直接在键盘上打出它的编码，不用点输入框。如果打字母时弹出了输入法的候选窗，先按一下 Shift 切到英文状态。按 Esc 结束这一组。字根下面的小字是含有它的常用字。</p>
+    <p class="muted">看着字根，按字母键，或点题目下面的「屏幕键盘」。用实体键盘时请切到英文输入；按 Esc 或点「结束」可以退出。字根下面的小字是含有它的常用字。</p>
   </div>
   <div class="card" id="rcard" style="display:none">
     <div class="bar"><div id="rbar"></div></div>
@@ -124,8 +149,9 @@ code { font-family:Consolas,"Courier New",monospace; background:#eef1f4; padding
       <div class="ex" id="rex"></div>
       <div class="desc" id="rdsc"></div>
       <div class="ans" id="rans"></div>
-      <div class="fb" id="rfb"></div>
+      <div class="fb" id="rfb" role="status"></div>
     </div>
+    <details class="screen-pad" id="rpad"><summary>屏幕键盘</summary><div class="pad-keys" role="group" aria-label="字根练习键盘"></div></details>
   </div>
   <div class="card" id="rres" style="display:none"></div>
 </section>
@@ -147,7 +173,7 @@ code { font-family:Consolas,"Courier New",monospace; background:#eef1f4; padding
       <textarea id="tcustom" rows="4" style="width:100%" placeholder="把要练的文字贴在这里"></textarea>
     </div>
     <p class="muted" id="thelp-ime">点一下输入框，用徐码照着上面的字打。打对了自动往下走，打错了这个字会标红，重打即可。标点不用打。</p>
-    <p class="muted" id="thelp-code" style="display:none">不用输入法：先把输入法切到英文，看着字直接打它的编码。不满四码的打完按空格，满四码的不用按。打错了按退格重打，按 Esc 结束。这种方式能看清每一码错在哪，适合练取码规则。</p>
+    <p class="muted" id="thelp-code" style="display:none">看着字打编码：可以用屏幕键盘，也可以把实体键盘切到英文。不足四码按「空格 · 确认」，四码自动判题；打错可退格，按 Esc 或点「结束」退出。这一模式按教案版练全码和精确首选的最短码，不模拟候选窗；要练三码加数字选字，请用「用输入法打字」。</p>
   </div>
   <div class="card" id="tcard" style="display:none">
     <div class="stats">
@@ -160,6 +186,7 @@ code { font-family:Consolas,"Courier New",monospace; background:#eef1f4; padding
     <input type="text" id="tin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="在这里打字">
     <div id="tcode"></div>
     <div id="thint"></div>
+    <details class="screen-pad" id="tpad" hidden><summary>屏幕键盘</summary><div class="pad-keys" role="group" aria-label="编码练习键盘"></div></details>
   </div>
   <div class="card" id="tres" style="display:none"></div>
 </section>
@@ -193,6 +220,7 @@ code { font-family:Consolas,"Courier New",monospace; background:#eef1f4; padding
 const D = window.XUMA_DATA;
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
+const touchInput = window.matchMedia('(pointer: coarse)').matches;
 if (!D) {
   document.querySelector('main').innerHTML =
     '<div class="card">没有找到「练习数据.js」。请先在仓库根目录运行 <code>python 工具/build_data.py</code>，它会生成这个文件；然后刷新本页。</div>';
@@ -304,6 +332,7 @@ function rootStart() {
   $('#rres').style.display = 'none';
   $('#rcard').style.display = '';
   rootShow();
+  if (touchInput && $('#rpad').open) $('#rcard').scrollIntoView({ block: 'start' });
 }
 function rootShow() {
   const r = R.q[R.i];
@@ -318,6 +347,7 @@ function rootShow() {
   $('#rans').textContent = '';
   $('#rans').className = 'ans';
   $('#rfb').textContent = '';
+  $('#rpad [data-key="Space"]').disabled = true;
   $('#rbar').style.width = (100 * R.i / R.q.length) + '%';
   R.buf = ''; R.wait = false; R.t0 = performance.now();
 }
@@ -331,13 +361,15 @@ function rootAnswer() {
   $('#rans').className = 'ans ' + (ok ? 'ok' : 'bad');
   if (ok) {
     if (!r.again) R.right++;
-    setTimeout(rootNext, 260);
     R.wait = true;
+    const round = R;
+    setTimeout(() => { if (R === round) rootNext(); }, 260);
   } else {
     if (!r.again) R.miss.push(r);
-    $('#rfb').innerHTML = `应该是 <code>${cap(r.c)}</code>　${esc([rootName(r), r.d].filter(Boolean).join('。'))}　<span class="muted">（按空格继续）</span>`;
+    $('#rfb').innerHTML = `应该是 <code>${cap(want)}</code>　${esc([rootName(r), r.d].filter(Boolean).join('。'))}　<span class="muted">（点「继续」或按空格）</span>`;
     R.q.push(Object.assign({}, r, { again: true }));   // 这一组里稍后再考一次
     R.wait = 'key';
+    $('#rpad [data-key="Space"]').disabled = false;
   }
   save();
 }
@@ -369,25 +401,21 @@ function rootSetName() {
 }
 function rootStop() { if (R) { R = null; $('#rcard').style.display = 'none'; } }
 $('#rstart').onclick = rootStart;
-document.addEventListener('keydown', e => {
-  if (!R || !$('#tab-root').classList.contains('on')) return;
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key === 'Escape') { rootStop(); return; }
-  if (R.wait === true) return;
+function rootPress(key) {
+  if (!R || !$('#tab-root').classList.contains('on')) return false;
+  if (key === 'Escape') { rootStop(); return true; }
+  if (R.wait === true) return true;
   if (R.wait === 'key') {
-    if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); rootNext(); }
-    return;
+    if (key === 'Space' || key === 'Enter') rootNext();
+    return true;
   }
-  let ch = '';
-  if (/^Key[A-Z]$/.test(e.code)) ch = e.code[3].toLowerCase();
-  else if (/^[a-zA-Z]$/.test(e.key)) ch = e.key.toLowerCase();
-  if (e.key === 'Backspace') { R.buf = R.buf.slice(0, -1); $('#rans').textContent = R.buf.toUpperCase(); e.preventDefault(); return; }
-  if (!ch) return;
-  e.preventDefault();
-  R.buf += ch;
-  $('#rans').textContent = R.buf[0].toUpperCase() + R.buf.slice(1);
+  if (key === 'Backspace') R.buf = R.buf.slice(0, -1);
+  else if (/^[a-z]$/.test(key)) R.buf += key;
+  else return key === 'Space';
+  $('#rans').textContent = R.buf ? cap(R.buf) : '';
   if (R.buf.length >= R.need) rootAnswer();
-});
+  return true;
+}
 
 // ───────── 打字练习 ─────────
 const CH = {};
@@ -462,10 +490,16 @@ function typeStart() {
   $('#ttext').innerHTML = seq.map((x, i) => `<span id="c${i}" class="${x.han ? '' : 'pun'}">${x.c === '\n' ? '<br>' : esc(x.c)}</span>`).join('');
   $('#tin').style.display = T.code ? 'none' : '';
   $('#tcode').style.display = T.code ? 'block' : 'none';
+  $('#tpad').hidden = !T.code;
+  syncCodePad();
+  $('#ttext').scrollTop = 0;
   typeDraw();
   $('#tin').classList.remove('flash');
   $('#tin').value = '';
-  if (T.code) { $('#tin').blur(); codeDraw(); } else $('#tin').focus();
+  if (T.code) {
+    $('#tin').blur(); codeDraw();
+    if (touchInput && $('#tpad').open) $('#tcard').scrollIntoView({ block: 'start' });
+  } else $('#tin').focus();
 }
 // ───────── 直接打编码 ─────────
 function codeOk(c, buf, spaced) {
@@ -475,32 +509,28 @@ function codeOk(c, buf, spaced) {
   return T.want === 'full' ? okFull : T.want === 'short' ? okShort : (okFull || okShort);
 }
 function codeDraw() {
-  $('#tcode').innerHTML = T.buf ? esc(T.buf) : '<span class="ph">直接按字母键打编码</span>';
+  $('#tcode').innerHTML = T.buf ? esc(T.buf) : '<span class="ph">按键或点屏幕键盘打编码</span>';
 }
-function codeKey(e) {
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key === 'Escape') { T = null; $('#tcard').style.display = 'none'; return; }
+function codePress(key) {
+  if (!T || !T.code || !$('#tab-type').classList.contains('on')) return false;
+  if (key === 'Escape') { T = null; $('#tcard').style.display = 'none'; return true; }
   const x = T.seq[T.pos], c = CH[x.c];
-  let ch = '';
-  if (/^Key[A-Z]$/.test(e.code)) ch = e.code[3].toLowerCase();
-  else if (/^[a-zA-Z]$/.test(e.key)) ch = e.key.toLowerCase();
-  if (e.key === 'Backspace') { e.preventDefault(); T.buf = T.buf.slice(0, -1); codeDraw(); return; }
-  const space = e.code === 'Space';
-  if (!ch && !space) return;
-  e.preventDefault();
+  const letter = /^[a-z]$/.test(key), space = key === 'Space';
+  if (key === 'Backspace') { T.buf = T.buf.slice(0, -1); codeDraw(); return true; }
+  if (!letter && !space) return false;
   if (!T.t0) T.t0 = performance.now();
   T.keys++;
-  if (ch) T.buf += ch;
-  if (codeOk(c, T.buf, space)) { T.buf = ''; codeDraw(); if (!typeJudge(true)) typeDraw(); return; }
+  if (letter) T.buf += key;
+  if (codeOk(c, T.buf, space)) { T.buf = ''; codeDraw(); if (!typeJudge(true)) typeDraw(); return true; }
   if (space || T.buf.length >= 4) {          // 打完了但不对
     T.buf = ''; codeDraw();
     typeJudge(false); typeDraw();
     const tc = $('#tcode'); tc.classList.remove('flash'); void tc.offsetWidth; tc.classList.add('flash');
-    return;
+    return true;
   }
   codeDraw();
+  return true;
 }
-document.addEventListener('keydown', e => { if (T && T.code && $('#tab-type').classList.contains('on')) codeKey(e); });
 $('#tcode').addEventListener('animationend', () => $('#tcode').classList.remove('flash'));
 function hintOf(x) {
   if (T.hint && T.hint[x.item]) return `「${esc(x.item)}」打 <code>${esc(T.hint[x.item])}</code>`;
@@ -511,7 +541,15 @@ function hintOf(x) {
 function typeDraw() {
   $$('#ttext .cur').forEach(e => e.classList.remove('cur'));
   const el = document.getElementById('c' + T.pos);
-  if (el) { el.classList.add('cur'); if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); }
+  if (el) {
+    el.classList.add('cur');
+    if (T.code && $('#tpad').open) {
+      // 长文只滚动题目框，切换到下一字时不把键盘推出屏幕。
+      const box = $('#ttext'), bounds = box.getBoundingClientRect(), target = el.getBoundingClientRect();
+      if (target.bottom > bounds.bottom) box.scrollTop += target.bottom - bounds.bottom;
+      else if (target.top < bounds.top) box.scrollTop += target.top - bounds.top;
+    } else if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+  }
   $('#s-prog').textContent = T.done + '/' + T.total;
   if (T.t0 && T.done) {
     const min = (performance.now() - T.t0) / 60000;
@@ -545,7 +583,7 @@ function typeJudge(ok) {
   return false;
 }
 function typeConsume(str) {
-  if (!T) return;
+  if (!T || T.code) return;
   for (const c of Array.from(str)) {
     if (!isHan(c)) continue;
     const x = T.seq[T.pos];
@@ -593,6 +631,64 @@ tin.addEventListener('keydown', e => {
   if (!T || T.code) return;
   if (/^Key[A-Z]$|^Space$|^Semicolon$|^Quote$|^Digit[0-9]$|^Backquote$/.test(e.code)) T.keys++;
 });
+
+// ───────── 实体键盘与屏幕键盘 ─────────
+document.addEventListener('keydown', e => {
+  if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]')) return;
+  const key = e.code === 'Space' || e.key === ' ' ? 'Space' :
+    /^Key[A-Z]$/.test(e.code) ? e.code[3].toLowerCase() :
+    /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : e.key;
+  // Tab 移到键盘按钮后，保留浏览器的空格／回车激活，不当作练习键。
+  if ((key === 'Space' || key === 'Enter') && e.target instanceof Element
+      && e.target.closest('.screen-pad button, .screen-pad summary')) return;
+  if (rootPress(key) || codePress(key)) e.preventDefault();
+});
+
+function buildPad(id, press, confirmLabel) {
+  const pad = $(id), keys = pad.querySelector('.pad-keys');
+  pad.querySelector('summary').addEventListener('click', e => {
+    if (e.detail) e.currentTarget.blur();
+  });
+  function row(entries, letters) {
+    const group = document.createElement('div');
+    group.className = 'pad-row' + (letters ? '' : ' tools');
+    if (letters) group.dataset.letters = entries.length;
+    group.style.setProperty('--keys', entries.length);
+    for (const [value, label] of entries) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.dataset.key = value;
+      button.onclick = e => {
+        // 点击后可接着用实体键盘；用 Tab/回车操作时保留焦点。
+        if (e.detail) button.blur();
+        press(value);
+      };
+      group.appendChild(button);
+    }
+    keys.appendChild(group);
+  }
+  for (const letters of ['qwertyuiop', 'asdfghjkl', 'zxcvbnm']) {
+    row(Array.from(letters, ch => [ch, ch.toUpperCase()]), true);
+  }
+  row([['Backspace', '退格'], ['Space', confirmLabel], ['Escape', '结束']], false);
+  return pad;
+}
+
+function syncCodePad() {
+  $('#tcard').classList.toggle('with-pad', !!(T && T.code && $('#tpad').open));
+}
+buildPad('#rpad', rootPress, '继续');
+buildPad('#tpad', codePress, '空格 · 确认').addEventListener('toggle', () => {
+  syncCodePad();
+  if (T && T.code && $('#tab-type').classList.contains('on') && $('#tpad').open) typeDraw();
+});
+if (touchInput) {
+  $('#rpad').open = $('#tpad').open = true;
+  $('#tway').value = 'code';
+  $('#tway').onchange();
+}
 
 // ───────── 成绩 ─────────
 function drawGoals() {
