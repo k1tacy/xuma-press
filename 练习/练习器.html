@@ -57,16 +57,30 @@ code { font-family:Consolas,"Courier New",monospace; background:#eef1f4; padding
 .screen-pad { max-width:600px; margin:12px auto 0; }
 .screen-pad summary { color:var(--acc); cursor:pointer; padding:8px 0; }
 .pad-keys { display:grid; gap:5px; }
+.practice-actions { display:flex; align-items:center; background:var(--bg); padding:6px 0; margin-bottom:6px; }
+.practice-actions button { min-width:5em; min-height:42px; }
+.round-active .practice-actions { position:sticky; top:0; z-index:2; }
+#rcard, #tcard { scroll-margin-top:60px; }
 .pad-row { display:grid; grid-template-columns:repeat(var(--keys), minmax(0, 1fr)); gap:4px; }
 .pad-row[data-letters="9"] { margin-inline:5%; }
-.pad-row[data-letters="7"] { margin-inline:15%; }
-.pad-row.tools { grid-template-columns:1fr 1.6fr 1fr; margin-top:2px; }
+.pad-row[data-letters="7"] { grid-template-columns:repeat(7, minmax(0, 1fr)) minmax(0, 1.3fr); margin-inline-start:15%; }
+.pad-row.space-row { --auto-width:52%; display:flex; justify-content:center; margin-top:2px; }
+.space-row button { width:clamp(24%, calc(var(--auto-width) * var(--space-scale, 1)), 78%); }
+.pad-settings { margin-top:4px; }
+.pad-settings summary { font-size:14px; padding:5px 0; }
+.pad-settings .row { column-gap:10px; }
+.pad-settings input[type=range] { width:min(185px, 100%); min-height:32px; accent-color:var(--acc); }
+.pad-settings .muted { margin:3px 0 0; }
 .pad-keys button { min-width:0; min-height:44px; padding:0; border:1px solid var(--line); border-radius:6px;
   color:var(--fg); background:#f6f8fa; font-weight:600; cursor:pointer; touch-action:manipulation; user-select:none; }
 .pad-keys button:active { color:#fff; background:var(--acc); }
 .pad-keys button:focus-visible, .screen-pad summary:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
 .pad-keys button:disabled { color:var(--muted); cursor:default; }
+.pad-keys button[data-key="Backspace"] { font-size:1.15em; }
 #tcard.with-pad #ttext { max-height:7em; overflow:auto; overscroll-behavior:contain; }
+@media (max-width:600px) and (orientation:portrait) {
+  .pad-row.space-row { --auto-width:30%; }
+}
 @media (max-width:600px) {
   main { padding-inline:8px; }
   .row label { max-width:100%; }
@@ -138,11 +152,11 @@ code { font-family:Consolas,"Courier New",monospace; background:#eef1f4; padding
       <label>考：<select id="rmode"><option value="2">大码＋小码</option><option value="1">只考大码（在哪个键）</option></select></label>
       <label>每组：<select id="rlen"><option>20</option><option selected>30</option><option>50</option></select> 个</label>
       <label><input type="checkbox" id="rdesc"> 显示说明</label>
-      <button class="act" id="rstart">开始</button>
     </div>
-    <p class="muted">看着字根，按字母键，或点题目下面的「屏幕键盘」。用实体键盘时请切到英文输入；按 Esc 或点「结束」可以退出。字根下面的小字是含有它的常用字。</p>
+    <p class="muted">看着字根，按字母键，或点题目下面的「屏幕键盘」。用实体键盘时请切到英文输入；按 Esc 或点上方的「结束」可以退出。字根下面的小字是含有它的常用字。</p>
   </div>
-  <div class="card" id="rcard" style="display:none">
+  <div class="practice-actions"><button type="button" class="act" id="rstart">开始</button></div>
+  <div class="card" id="rcard" tabindex="-1" style="display:none">
     <div class="bar"><div id="rbar"></div></div>
     <div id="rq">
       <div class="glyph" id="rglyph"></div>
@@ -167,21 +181,23 @@ code { font-family:Consolas,"Courier New",monospace; background:#eef1f4; padding
     <div class="row" style="margin-top:8px">
       <label>方式：<select id="tway"><option value="ime">用输入法打字</option><option value="code">直接打编码（不用输入法）</option></select></label>
       <label id="twantwrap" style="display:none">算对的标准：<select id="twant"><option value="any">全码、最短码都算</option><option value="full">只算全码</option><option value="short">只算最短码</option></select></label>
-      <button class="act" id="tstart">开始</button>
     </div>
     <div id="tcustomwrap" style="display:none; margin-top:10px">
-      <textarea id="tcustom" rows="4" style="width:100%" placeholder="把要练的文字贴在这里"></textarea>
+      <textarea id="tcustom" rows="4" style="width:100%" aria-label="自己要练的文字" aria-describedby="tcustom-status" placeholder="把要练的文字贴在这里"></textarea>
+      <p class="muted" id="tcustom-status" role="status" hidden></p>
     </div>
     <p class="muted" id="thelp-ime">点一下输入框，用徐码照着上面的字打。打对了自动往下走，打错了这个字会标红，重打即可。标点不用打。</p>
-    <p class="muted" id="thelp-code" style="display:none">看着字打编码：可以用屏幕键盘，也可以把实体键盘切到英文。不足四码按「空格 · 确认」，四码自动判题；打错可退格，按 Esc 或点「结束」退出。这一模式只检查全码和精确首选的最短码，不模拟上屏或选候选。要练四码等确认、三码加数字等操作，请选「用输入法打字」。</p>
+    <p class="muted" id="thelp-code" style="display:none">看着字打编码：可以用屏幕键盘，也可以把实体键盘切到英文。不足四码按空格确认，四码自动判题；打错可退格，按 Esc 或点上方的「结束」退出。这一模式只检查全码和精确首选的最短码，不模拟上屏或选候选。要练四码等确认、三码加数字等操作，请选「用输入法打字」。</p>
   </div>
-  <div class="card" id="tcard" style="display:none">
+  <div class="practice-actions"><button type="button" class="act" id="tstart">开始</button></div>
+  <div class="card" id="tcard" tabindex="-1" style="display:none">
     <div class="stats">
       <div><b id="s-prog">0/0</b>进度</div>
       <div><b id="s-cpm">–</b>字/分</div>
       <div><b id="s-acc">–</b>一次打对</div>
       <div><b id="s-kpc">–</b>击键/字</div>
     </div>
+    <p class="muted" id="tfiltered" hidden></p>
     <div id="ttext" style="margin-top:12px"></div>
     <input type="text" id="tin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="在这里打字">
     <div id="tcode"></div>
@@ -230,7 +246,7 @@ $('#ver').textContent = '词库版本 ' + D.version;
 const ZCOLOR = { '折': 'var(--z折)', '横': 'var(--z横)', '竖': 'var(--z竖)', '撇': 'var(--z撇)', '点': 'var(--z点)' };
 const cap = c => c[0].toUpperCase() + c.slice(1);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const isHan = c => /[\u3400-\u9fff\u{20000}-\u{323af}]/u.test(c);
+const isHan = c => /\p{Unified_Ideograph}|[\u3007\uF900-\uFAFF\u{2F800}-\u{2FA1F}]/u.test(c);
 // 没有独立字符的字根（花括号名字）和字符生僻的字根：照着例字把那几笔画出来，深色的是字根，浅色的是例字的其余部分
 function shapeSvg(t, size) {
   const sh = D.shapes && D.shapes[t];
@@ -246,6 +262,14 @@ const KEY = 'xuma-trainer-v1';
 let S = { roots: {}, chars: {}, hist: [] };
 try { S = Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+function showRoundState(button, active) {
+  const el = $(button);
+  el.textContent = active ? '结束' : '开始';
+  el.classList.toggle('act', !active);
+  el.classList.toggle('sec', active);
+  el.closest('section').classList.toggle('round-active', active);
+}
 
 // ───────── 标签页 ─────────
 $$('nav button').forEach(b => b.onclick = () => {
@@ -331,6 +355,7 @@ function rootStart() {
   R.total = R.q.length;
   $('#rres').style.display = 'none';
   $('#rcard').style.display = '';
+  showRoundState('#rstart', true);
   rootShow();
   if (touchInput && $('#rpad').open) $('#rcard').scrollIntoView({ block: 'start' });
 }
@@ -393,14 +418,26 @@ function rootDone() {
   S.hist.push({ t: Date.now(), kind: '字根', name: rootSetName(), n: n, acc: Math.round(100 * R.right / n), sec: +(R.ms / 1000 / R.q.length).toFixed(2) });
   save();
   R = null;
+  showRoundState('#rstart', false);
 }
 function rootSetName() {
   const bs = $$('.rb').filter(x => x.checked).map(x => x.value).join('、');
   const z = $('#rzone').selectedOptions[0].textContent, k = $('#rkey').value;
   return `第 ${bs} 批` + (k ? ' ' + k.toUpperCase() + ' 键' : z === '全部' ? '' : ' ' + z) + ($('#rmode').value === '1' ? '（只考大码）' : '');
 }
-function rootStop() { if (R) { R = null; $('#rcard').style.display = 'none'; } }
-$('#rstart').onclick = rootStart;
+function rootStop() {
+  if (!R) return;
+  R = null;
+  $('#rcard').style.display = 'none';
+  showRoundState('#rstart', false);
+}
+$('#rstart').onclick = () => {
+  if (R) rootStop();
+  else {
+    rootStart();
+    if (R) $('#rcard').focus({ preventScroll: true });
+  }
+};
 function rootPress(key) {
   if (!R || !$('#tab-root').classList.contains('on')) return false;
   if (key === 'Escape') { rootStop(); return true; }
@@ -442,20 +479,68 @@ if (D.article) addSet('短文（测速用）', [D.article]);
 SETS.push({ name: '错字本（打错过的字）', items: null });
 SETS.push({ name: '自己贴一段文字', items: 'custom' });
 SETS.forEach((s, i) => { const o = document.createElement('option'); o.value = i; o.textContent = s.name; $('#tset').appendChild(o); });
-$('#tset').onchange = () => { $('#tcustomwrap').style.display = SETS[$('#tset').value].items === 'custom' ? '' : 'none'; };
+$('#tset').onchange = () => {
+  $('#tcustomwrap').style.display = SETS[$('#tset').value].items === 'custom' ? '' : 'none';
+  updateCustomStatus();
+};
 $('#tway').onchange = () => {
   const code = $('#tway').value === 'code';
   $('#twantwrap').style.display = code ? '' : 'none';
   $('#thelp-ime').style.display = code ? 'none' : '';
   $('#thelp-code').style.display = code ? '' : 'none';
+  updateCustomStatus();
 };
+$('#tcustom').addEventListener('input', updateCustomStatus);
+
+function inspectCustom(text) {
+  let supported = 0, missing = 0;
+  const examples = new Set();
+  for (const c of text) {
+    if (!isHan(c)) continue;
+    if (CH[c]) supported++;
+    else {
+      missing++;
+      if (examples.size < 6) examples.add(c);
+    }
+  }
+  return { supported, missing, examples: Array.from(examples).join('、') };
+}
+
+function showStatus(el, message) {
+  el.hidden = !message;
+  el.textContent = message;
+}
+
+function updateCustomStatus() {
+  const status = $('#tcustom-status');
+  if (SETS[$('#tset').value].items !== 'custom' || $('#tway').value !== 'code') {
+    showStatus(status, '');
+    return null;
+  }
+  const text = $('#tcustom').value;
+  const { supported, missing, examples } = inspectCustom(text);
+  const outside = missing ? `${missing} 个汉字不在练习器的内置字表中（${examples}）` : '';
+  let message;
+  if (!text.trim()) message = '先粘贴或输入一段想练的文字。';
+  else if (!supported && !missing) message = '这段文字没有汉字。标点、字母、数字和表情不计入编码练习。';
+  else if (!supported) message = `这段文字没有可判题的字：${outside}。请换一段文字，或改选「用输入法打字」。`;
+  else if (missing) message = `可以练 ${supported} 个字；${outside}，开始后会自动跳过，不改动原文。`;
+  else message = `可以练 ${supported} 个字。标点等不计题。`;
+  showStatus(status, message);
+  return { text, supported, missing };
+}
 
 let T = null;
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function typeStart() {
   const set = SETS[$('#tset').value];
+  const codeMode = $('#tway').value === 'code';
+  if (codeMode && set.hint) { alert('简词要用输入法打，这一组不能用「直接打编码」。'); return; }
+  const custom = set.items === 'custom';
+  const checked = custom && codeMode ? updateCustomStatus() : null;
+  if (checked && !checked.supported) return;
   let items;
-  if (set.items === 'custom') items = [$('#tcustom').value];
+  if (custom) items = [checked ? checked.text : $('#tcustom').value];
   else if (set.items === null) {
     items = Object.keys(S.chars).filter(c => S.chars[c].err > 0).sort((a, b) => S.chars[b].err - S.chars[a].err);
     if (!items.length) { alert('错字本是空的。'); return; }
@@ -470,23 +555,24 @@ function typeStart() {
       items = items.slice(0, k);
     }
   }
-  // 展开成逐字的序列；非汉字只显示不用打
+  // 展开成逐字的序列。非汉字只供阅读；自定义编码练习不把未收录的汉字放进题目。
   const seq = [];
   items.forEach((it, gi) => {
-    Array.from(it).forEach(c => seq.push({ c, han: isHan(c), item: it }));
+    for (const c of it) {
+      const han = isHan(c), missingCode = han && codeMode && !CH[c];
+      if (checked && missingCode) continue;
+      seq.push({ c, han: han && !missingCode, item: it });
+    }
     if (!isText && gi % 5 === 4) seq.push({ c: ' ', han: false });
   });
-  const codeMode = $('#tway').value === 'code';
-  if (codeMode) {
-    if (set.hint) { alert('简词要用输入法打，这一组不能用「直接打编码」。'); return; }
-    seq.forEach(x => { if (x.han && !CH[x.c]) x.han = false; });      // 字表里没有的字跳过
-  }
   if (!seq.some(x => x.han)) { alert('没有可以练的汉字。'); return; }
   T = { seq, pos: 0, name: set.name + (codeMode ? '（打编码）' : ''), hint: set.hint, mode: $('#thintmode').value, keys: 0, t0: 0, tried: false, first: 0, total: seq.filter(x => x.han).length, done: 0, errs: {}, showHint: false,
         code: codeMode, want: $('#twant').value, buf: '' };
   while (T.pos < seq.length && !seq[T.pos].han) T.pos++;
   $('#tres').style.display = 'none';
   $('#tcard').style.display = '';
+  showRoundState('#tstart', true);
+  showStatus($('#tfiltered'), checked && checked.missing ? `已跳过 ${checked.missing} 个内置字表未收录的汉字。` : '');
   $('#ttext').innerHTML = seq.map((x, i) => `<span id="c${i}" class="${x.han ? '' : 'pun'}">${x.c === '\n' ? '<br>' : esc(x.c)}</span>`).join('');
   $('#tin').style.display = T.code ? 'none' : '';
   $('#tcode').style.display = T.code ? 'block' : 'none';
@@ -513,7 +599,7 @@ function codeDraw() {
 }
 function codePress(key) {
   if (!T || !T.code || !$('#tab-type').classList.contains('on')) return false;
-  if (key === 'Escape') { T = null; $('#tcard').style.display = 'none'; return true; }
+  if (key === 'Escape') { typeStop(); return true; }
   const x = T.seq[T.pos], c = CH[x.c];
   const letter = /^[a-z]$/.test(key), space = key === 'Space';
   if (key === 'Backspace') { T.buf = T.buf.slice(0, -1); codeDraw(); return true; }
@@ -613,15 +699,32 @@ function typeDone() {
   S.hist.push({ t: Date.now(), kind: '打字', name: T.name, n: T.total, cpm, acc, kpc });
   save();
   T = null;
+  showRoundState('#tstart', false);
 }
-$('#tstart').onclick = typeStart;
+function typeStop() {
+  if (!T) return;
+  T = null;
+  composing = false;
+  tin.blur();
+  tin.value = '';
+  $('#tcard').style.display = 'none';
+  showRoundState('#tstart', false);
+}
+$('#tstart').onclick = () => {
+  if (T) typeStop();
+  else {
+    typeStart();
+    if (T && T.code) $('#tcard').focus({ preventScroll: true });
+  }
+};
 let composing = false;
 const tin = $('#tin');
 tin.addEventListener('animationend', () => tin.classList.remove('flash'));
 tin.addEventListener('compositionstart', () => { composing = true; });
 tin.addEventListener('compositionend', () => {
   composing = false;
-  setTimeout(() => { const v = tin.value; tin.value = ''; typeConsume(v); }, 0);
+  const round = T;
+  setTimeout(() => { if (T === round && T && !T.code) { const v = tin.value; tin.value = ''; typeConsume(v); } }, 0);
 });
 tin.addEventListener('input', e => {
   if (composing || e.isComposing) return;
@@ -641,25 +744,50 @@ document.addEventListener('keydown', e => {
     /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : e.key;
   // Tab 移到键盘按钮后，保留浏览器的空格／回车激活，不当作练习键。
   if ((key === 'Space' || key === 'Enter') && e.target instanceof Element
-      && e.target.closest('.screen-pad button, .screen-pad summary')) return;
+      && e.target.closest('.screen-pad button, .screen-pad summary, .practice-actions button')) return;
   if (rootPress(key) || codePress(key)) e.preventDefault();
 });
+
+const SPACE_WIDTH_KEY = 'xuma-trainer-space-width';
+let spaceWidth = 100;
+try {
+  const saved = Number(localStorage.getItem(SPACE_WIDTH_KEY));
+  if (Number.isInteger(saved) && saved >= 80 && saved <= 145) spaceWidth = saved;
+} catch (e) {}
+
+function syncSpaceWidth() {
+  $$('.screen-pad').forEach(pad => {
+    pad.style.setProperty('--space-scale', spaceWidth / 100);
+    pad.querySelector('input[type=range]').value = spaceWidth;
+    pad.querySelector('output').textContent = `${spaceWidth}%`;
+  });
+}
+
+function setSpaceWidth(value) {
+  spaceWidth = value;
+  try { localStorage.setItem(SPACE_WIDTH_KEY, String(value)); } catch (e) {}
+  syncSpaceWidth();
+}
 
 function buildPad(id, press, confirmLabel) {
   const pad = $(id), keys = pad.querySelector('.pad-keys');
   pad.querySelector('summary').addEventListener('click', e => {
     if (e.detail) e.currentTarget.blur();
   });
-  function row(entries, letters) {
+  function row(entries, letters = 0) {
     const group = document.createElement('div');
-    group.className = 'pad-row' + (letters ? '' : ' tools');
-    if (letters) group.dataset.letters = entries.length;
+    group.className = 'pad-row' + (letters ? '' : ' space-row');
+    if (letters) group.dataset.letters = letters;
     group.style.setProperty('--keys', entries.length);
     for (const [value, label] of entries) {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = label;
       button.dataset.key = value;
+      if (value === 'Backspace') {
+        button.title = '退格';
+        button.setAttribute('aria-label', '退格');
+      }
       button.onclick = e => {
         // 点击后可接着用实体键盘；用 Tab/回车操作时保留焦点。
         if (e.detail) button.blur();
@@ -670,9 +798,23 @@ function buildPad(id, press, confirmLabel) {
     keys.appendChild(group);
   }
   for (const letters of ['qwertyuiop', 'asdfghjkl', 'zxcvbnm']) {
-    row(Array.from(letters, ch => [ch, ch.toUpperCase()]), true);
+    const entries = Array.from(letters, ch => [ch, ch.toUpperCase()]);
+    if (letters.endsWith('m')) entries.push(['Backspace', '⌫']);
+    row(entries, letters.length);
   }
-  row([['Backspace', '退格'], ['Space', confirmLabel], ['Escape', '结束']], false);
+  row([['Space', confirmLabel]]);
+  const settings = document.createElement('details');
+  settings.className = 'pad-settings';
+  settings.innerHTML = `<summary>调整空格键宽度</summary><div class="row">
+    <label for="${pad.id}-width">宽度</label>
+    <input type="range" id="${pad.id}-width" min="80" max="145" step="5" value="100">
+    <output for="${pad.id}-width">100%</output>
+    <button class="sec" type="button">恢复自动</button>
+    </div><p class="muted">100% 是自动宽度：手机竖屏较窄，横屏和宽屏较宽。</p>`;
+  const range = settings.querySelector('input');
+  range.addEventListener('input', () => setSpaceWidth(Number(range.value)));
+  settings.querySelector('button').onclick = () => setSpaceWidth(100);
+  pad.appendChild(settings);
   return pad;
 }
 
@@ -680,10 +822,12 @@ function syncCodePad() {
   $('#tcard').classList.toggle('with-pad', !!(T && T.code && $('#tpad').open));
 }
 buildPad('#rpad', rootPress, '继续');
-buildPad('#tpad', codePress, '空格 · 确认').addEventListener('toggle', () => {
+buildPad('#tpad', codePress, '空格').addEventListener('toggle', e => {
+  if (e.target !== e.currentTarget) return;
   syncCodePad();
   if (T && T.code && $('#tab-type').classList.contains('on') && $('#tpad').open) typeDraw();
 });
+syncSpaceWidth();
 if (touchInput) {
   $('#rpad').open = $('#tpad').open = true;
   $('#tway').value = 'code';
