@@ -11,6 +11,8 @@
 - 已经学过，想查规则和按键？[打开速查](教程/速查.md)。
 - [打开网页版：读完整教程、看字根图、用练习器](https://k1tacy.github.io/xuma-press/)。
 
+**直接打开工具：** [字根图](https://k1tacy.github.io/xuma-press/数据/字根图.html) · [拆分图解](https://k1tacy.github.io/xuma-press/数据/拆分图解.html) · [练习器](https://k1tacy.github.io/xuma-press/练习/练习器.html) · [动画播放器](https://k1tacy.github.io/xuma-press/视频/播放器.html)。这些工具默认跟随系统的浅色或深色，也可以在页面上切换。
+
 ## 教案版徐码：候选和上屏更好预期
 
 教案版沿用 forfudan 的徐码词库，不另改拆字规则、全码或简码。默认做了三项调整：

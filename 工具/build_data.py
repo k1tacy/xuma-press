@@ -768,7 +768,7 @@ def main():
 「罕」表示常用 %d 字里用不到这个字形，可以先跳过。
 
 例字按字频从高到低取。花括号如 `{微上}` 表示这个字根没有独立的字符，名字是「例字＋位置」，输入法的拆分提示里也这样写。
-这样的字根，还有用了生僻字符、很多字体显示不出来的字根，后面都附了一张小图：深色的几笔就是这个字根，浅色的是它所在的例字。想一眼看全 26 个键，打开 [`字根图.html`](字根图.html)。
+这样的字根，还有用了生僻字符、很多字体显示不出来的字根，后面都附了一张小图：深色的几笔就是这个字根，浅色的是它所在的例字。想一眼看全 26 个键，可[打开网页版字根图](https://k1tacy.github.io/xuma-press/数据/字根图.html)，或用浏览器打开 [`字根图.html`](字根图.html)。
 ''' % (len(gb), len(slots), len(used_tokens), len(main_slots), N_BATCH2, N_BATCH3,
             len(sub_slots) - N_BATCH2 - N_BATCH3, TOP_COMMON)]
     for t in named:                              # 数据/字形/*.svg：没有独立字符的字根的图样
@@ -979,7 +979,7 @@ def main():
 1. 先背**分区歌**：五句话，记住 26 个键各自的首主根，也就记住了五个区。
 2. 再一键一键地背**键位口诀**。每个键两句：
    - **主根句**讲首主根和第二主根。第二主根多半没有名字，口诀里用一个含有它的常见字来代表，比如「出」代表「出」字里的 凵 和 屮。
-     每个字代表的是哪几笔，[`数据/字根图.html`](../数据/字根图.html) 的第二页画了出来。
+     每个字代表的是哪几笔，[网页版字根图](https://k1tacy.github.io/xuma-press/数据/字根图.html)（[`数据/字根图.html`](../数据/字根图.html)）的第二页画了出来。
    - **副根句**把这个键的副根按常用程度从高到低排，四个一顿。越靠前越常用，背不全时先背前半句。
      句尾的「归 A」「字归 A」和单独的字母只是凑节拍，同时提醒你这是哪个键。
 3. 副根的小码一般就是它读音的首字母，所以**念口诀时把字根的本音念出来**，小码就跟着记住了。
@@ -1047,12 +1047,11 @@ def main():
     # 每个键右上角的一简字（.j1）默认不显示，由标题旁的「显示一简字」开关控制。开关是一个藏起来的复选框（#j1sw）
     # 加一个 label，显示和隐藏全靠 CSS 的 :checked，不用脚本；打印时按开关当时的状态来。
     j1 = dict(jian1)
-    zdark = {'折': '#b93a32', '横': '#1f6fb2', '竖': '#2e7d4f', '撇': '#b0700c', '点': '#7b3fa0'}
 
     def hesc(x):
         return x.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
 
-    def glyph(t, color='#1f2328'):
+    def glyph(t, color='var(--x-stroke)'):
         if t in shape and (t.startswith('{') or ord(t[0]) >= 0x20000):   # 没有字符或字符生僻的形状：画出来
             host, on = shape[t]
             return '<span class="sv" title="%s">%s</span>' % (
@@ -1079,9 +1078,9 @@ def main():
                 subs.append('<span class="r">%s%s<i%s>%s</i></span>' % (
                     glyph(pr['tok']), var, ' class="x"' if sl in exc_set else '', sl[1]))
             cells.append(
-                '<div class="key z%s"><div class="hd"><b>%s</b><span class="j1">%s</span></div>'
+                '<div class="key z%s"><div class="hd"><div><b>%s</b><span class="zone-mark">%s</span></div><span class="j1">%s</span></div>'
                 '<div class="v">%s%s<i>v</i></div><div class="u">%s<i>u</i></div><div class="s">%s</div></div>' % (
-                    ZONE_OF[k], k.upper(), hesc(j1.get(k, '')),
+                    ZONE_OF[k], k.upper(), ZONE_OF[k], hesc(j1.get(k, '')),
                     vmain or '<span class="none">（魚）</span>', ('<span class="var">%s</span>' % vvar) if vvar else '',
                     us, ' '.join(subs)))
         kb_rows.append('<div class="row r%d">%s</div>' % (ri, ''.join(cells)))
@@ -1095,70 +1094,87 @@ def main():
                 cs = '、'.join(sorted(set(Cap(code[t]) for t in shapes)))
                 if name in groups and all(t in chaifen[name][0] for t in shapes):
                     on = [x for t, grp in zip(chaifen[name][0], groups[name]) if t in shapes for x in to_zero(grp)]
-                    pic = '<span class="pic">%s</span>' % svg_shape(outlines[name], on, hi=zdark[zone], standalone=False)
+                    pic = '<span class="pic">%s</span>' % svg_shape(outlines[name], on, hi='var(--zone-ink)',
+                                                                      lo='var(--x-stroke-rest)', standalone=False)
                 else:
-                    pic = '<span class="txt">%s</span>' % ''.join(glyph(t, zdark[zone]) for t in shapes)
+                    pic = '<span class="txt">%s</span>' % ''.join(glyph(t, 'var(--zone-ink)') for t in shapes)
                 items.append('<div class="it">%s<div class="cap">%s<i>%s</i></div></div>' % (pic, hesc(name), cs))
             cards.append('<div class="card z%s"><div class="ch"><b>%s</b><span>%s</span></div><div class="its">%s</div></div>' % (
                 zone, k.upper(), hesc(keynotes[k]['verse']), ''.join(items)))
 
     html = '''<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>徐码简体字根图</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>徐码简体字根图</title>
+<link rel="stylesheet" href="../assets/theme.css"><script src="../assets/theme.js"></script>
 <style>
 @page { size: A4 landscape; margin: 7mm; }
 * { box-sizing: border-box; }
-body { margin: 0; padding: 14px 18px; color: #1f2328;
+body { margin: 0; padding: 14px 18px; color: var(--x-fg); background:var(--x-bg);
   font: 15px/1.45 "Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC","SimSun-ExtB","SimSun-ExtG",sans-serif; }
 h1 { display: inline-block; font-size: 22px; margin: 0 0 2px; }
 h2 { font-size: 20px; margin: 0 0 2px; }
-.sub { color: #6e7781; font-size: 13px; margin-bottom: 10px; }
+a { color:var(--x-accent); }
+.theme-row { display:flex; justify-content:flex-end; margin-bottom:6px; }
+.sub { color: var(--x-muted); font-size: 13px; margin-bottom: 10px; }
 .page { width: 1500px; page-break-after: always; margin-bottom: 26px; }
 #j1sw { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
-.sw { display: inline-block; position: relative; margin-left: 16px; padding-left: 36px; font-size: 13px; color: #424a53; cursor: pointer; user-select: none; }
+.sw { display: inline-block; position: relative; margin-left: 16px; padding-left: 36px; font-size: 13px; color: var(--x-muted); cursor: pointer; user-select: none; }
 .sw::before, .sw::after { content: ""; position: absolute; transition: all .15s; }
-.sw::before { left: 0; top: 1px; width: 30px; height: 16px; border-radius: 8px; background: #afb8c1; }
+.sw::before { left: 0; top: 1px; width: 30px; height: 16px; border-radius: 8px; background: var(--x-line); }
 .sw::after { left: 2px; top: 3px; width: 12px; height: 12px; border-radius: 6px; background: #fff; }
-#j1sw:checked ~ .sw::before { background: #0969da; }
+#j1sw:checked ~ .sw::before { background: var(--x-accent); }
 #j1sw:checked ~ .sw::after { left: 16px; }
-#j1sw:focus-visible ~ .sw { outline: 2px solid #0969da; outline-offset: 2px; border-radius: 4px; }
+#j1sw:focus-visible ~ .sw { outline: 2px solid var(--x-accent); outline-offset: 2px; border-radius: 4px; }
 #j1sw:checked ~ .row .j1 { display: inline; }
 .j1n { display: none; }
 #j1sw:checked ~ .legend .j1n { display: block; }
 .row { display: flex; gap: 6px; margin-bottom: 6px; }
 .r1 { margin-left: 3.2%%; } .r2 { margin-left: 8%%; }
-.key { width: 9.35%%; min-height: 172px; border: 1px solid #c9d1d9; border-radius: 8px; padding: 5px 7px; }
-.z折 { background: #f8e1e1; } .z横 { background: #dfecfa; } .z竖 { background: #e0f2dd; } .z撇 { background: #fcefd3; } .z点 { background: #ece3f8; }
+.key { width: 9.35%%; min-height: 172px; border: 1px solid var(--x-line); border-radius: 8px; padding: 5px 7px; }
+.z折 { --zone-bg:var(--x-zone-a); --zone-ink:var(--x-zone-ink-a); }
+.z横 { --zone-bg:var(--x-zone-b); --zone-ink:var(--x-zone-ink-b); }
+.z竖 { --zone-bg:var(--x-zone-c); --zone-ink:var(--x-zone-ink-c); }
+.z撇 { --zone-bg:var(--x-zone-d); --zone-ink:var(--x-zone-ink-d); }
+.z点 { --zone-bg:var(--x-zone-e); --zone-ink:var(--x-zone-ink-e); }
+.key, .card { background:var(--zone-bg); border-top:2px solid var(--zone-ink); }
 .hd { display: flex; justify-content: space-between; align-items: baseline; }
-.hd b { font-size: 21px; } .j1 { display: none; font-size: 17px; color: #57606a; }
+.hd b { font-size: 21px; color:var(--zone-ink); } .j1 { display: none; font-size: 17px; color: var(--x-muted); }
+.zone-mark { display:inline-block; margin-inline-start:5px; color:var(--zone-ink); font-size:11px; }
 .v { font-size: 25px; line-height: 1.3; text-align: center; }
-.u { font-size: 15px; text-align: center; border-bottom: 1px dashed #b6bec7; padding-bottom: 3px; margin-bottom: 4px; word-spacing: 2px; }
+.u { font-size: 15px; text-align: center; border-bottom: 1px dashed var(--x-line); padding-bottom: 3px; margin-bottom: 4px; word-spacing: 2px; }
 .s { font-size: 18px; line-height: 1.5; }
-i { font: 13px Consolas, "Courier New", monospace; color: #0969da; margin-left: 1px; font-style: normal; }
-i.x { color: #cf222e; font-weight: bold; }
+i { font: 13px Consolas, "Courier New", monospace; color: var(--x-accent); margin-left: 1px; font-style: normal; }
+i.x { color: var(--x-danger); font-weight: bold; }
 .r { white-space: nowrap; margin-right: 5px; }
-.var { color: #8c959f; font-size: .72em; margin-left: 1px; }
-.nm { font-size: .62em; border: 1px dotted #6e7781; border-radius: 3px; padding: 0 2px; vertical-align: middle; }
+.var { color: var(--x-muted); font-size: .72em; margin-left: 1px; }
+.nm { font-size: .62em; border: 1px dotted var(--x-muted); border-radius: 3px; padding: 0 2px; vertical-align: middle; }
 .sv svg { width: 1.15em; height: 1.15em; vertical-align: -0.2em; }
-.none { font-size: .55em; color: #8c959f; }
-.legend { font-size: 13px; color: #424a53; margin-top: 8px; line-height: 1.7; }
-.legend span { display: inline-block; padding: 0 9px; border-radius: 4px; margin-right: 5px; }
+.none { font-size: .55em; color: var(--x-muted); }
+.legend { font-size: 13px; color: var(--x-muted); margin-top: 8px; line-height: 1.7; }
+.legend span { display: inline-block; padding: 0 9px; border:1px solid var(--zone-ink); border-radius: 999px; margin-right: 5px; background:var(--zone-bg); color:var(--zone-ink); }
 .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
-.card { border: 1px solid #c9d1d9; border-radius: 8px; padding: 5px 8px 4px; }
-.ch b { font-size: 20px; margin-right: 8px; } .ch span { font-size: 17px; font-weight: bold; letter-spacing: 1px; }
+.card { border: 1px solid var(--x-line); border-top:2px solid var(--zone-ink); border-radius: 8px; padding: 5px 8px 4px; }
+.ch b { font-size: 20px; margin-right: 8px; color:var(--zone-ink); } .ch span { font-size: 17px; font-weight: bold; letter-spacing: 1px; }
 .its { display: flex; flex-wrap: wrap; gap: 2px 6px; margin-top: 2px; }
 .it { text-align: center; min-width: 44px; }
 .pic svg { width: 44px; height: 44px; display: block; margin: 0 auto; }
 .txt { display: block; height: 44px; font-size: 27px; line-height: 44px; white-space: nowrap; }
 .txt .sv svg { width: 30px; height: 30px; vertical-align: -5px; }
-.cap { font-size: 13px; line-height: 1.2; color: #424a53; }
+.cap { font-size: 13px; line-height: 1.2; color: var(--x-muted); }
 .cap i { font-size: 11px; }
+@media screen { .page { width:min(1500px, 100%%); page-break-after:auto; } }
+@media screen and (max-width:1050px) {
+  .row { display:grid; grid-template-columns:repeat(auto-fit, minmax(116px, 1fr)); }
+  .r1, .r2 { margin-left:0; } .key { width:auto; min-height:0; }
+  .cards { grid-template-columns:repeat(auto-fit, minmax(min(100%%, 258px), 1fr)); }
+}
 /* 打印：版面仍按 1500px 排，再整体缩到 A4 横放的可打印宽度（283mm，约 1069px），每一页正好一张纸；底色照常印出来 */
 @media print {
-  body { padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { padding: 0; background:#fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .page { margin: 0; zoom: .71; }
-  .sw { display: none; }
+  .sw, .theme-row { display: none; }
 }
 </style></head><body>
+<div class="theme-row"><div data-xuma-theme-switch></div></div>
 <div class="page">
 <input type="checkbox" id="j1sw" autocomplete="off">
 <h1>徐码简体字根图</h1><label class="sw" for="j1sw">显示一简字</label>
@@ -1174,7 +1190,7 @@ i.x { color: #cf222e; font-weight: bold; }
 </div>
 <div class="page">
 <h2>主根句图解</h2>
-<div class="sub">口诀的主根句用一个常见字代表一个没有名字的形状。图里深色的几笔就是它代表的主根，浅色的是这个字的其余部分；字下面是这个主根的编码。没有图的是直接写得出来的字根。</div>
+<div class="sub">口诀的主根句用一个常见字代表一个没有名字的形状。图里有颜色的几笔就是它代表的主根，灰色的是这个字的其余部分；字下面是这个主根的编码。没有图的是直接写得出来的字根。</div>
 <div class="cards">
 %s
 </div>
@@ -1189,7 +1205,8 @@ i.x { color: #cf222e; font-weight: bold; }
         paths = outlines[ch]
         body = []
         for gi, grp in enumerate(groups[ch]):
-            color = SPLIT_COLORS[gi % len(SPLIT_COLORS)]
+            color = (SPLIT_COLORS[gi % len(SPLIT_COLORS)] if standalone
+                     else 'var(--x-split-%d)' % (gi % len(SPLIT_COLORS) + 1))
             for item in to_zero(grp):
                 if isinstance(item, int):
                     body.append('<path d="%s" fill="%s"/>' % (paths[item], color))
@@ -1220,35 +1237,38 @@ i.x { color: #cf222e; font-weight: bold; }
         cells = []
         for c in sorted(groups, key=lambda c: rank.get(c, 99999)):
             r, full = chaifen[c][0], chaifen[c][1]
-            legend = ''.join('<span style="color:%s">%s</span>' % (
-                SPLIT_COLORS[i % len(SPLIT_COLORS)], glyph(t, SPLIT_COLORS[i % len(SPLIT_COLORS)]))
+            legend = ''.join('<span style="color:var(--x-split-%d)">%s</span>' % (
+                 i % len(SPLIT_COLORS) + 1, glyph(t, 'currentColor'))
                 for i, t in enumerate(r))
             cells.append('<div class="c">%s<div class="r">%s</div><div class="k">%s<span>%s</span></div></div>' % (
                 split_svg(c, standalone=False), legend, hesc(c), full))
         write(os.path.join(out, '数据', '拆分图解.html'), '''<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>徐码拆分图解</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>徐码拆分图解</title>
+<link rel="stylesheet" href="../assets/theme.css"><script src="../assets/theme.js"></script>
 <style>
-body { margin: 0; padding: 16px 20px; color: #1f2328; background: #f6f8fa;
+body { margin: 0; padding: 16px clamp(12px, 3vw, 32px); color: var(--x-fg); background: var(--x-bg);
   font: 15px/1.5 "Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC","SimSun-ExtB","SimSun-ExtG",sans-serif; }
 h1 { font-size: 22px; margin: 0 0 4px; }
-p { margin: 0 0 12px; color: #57606a; max-width: 980px; }
+.heading { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:8px 18px; margin-bottom:8px; }
+p { margin: 0 0 12px; color: var(--x-muted); max-width: 980px; }
 .g { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
-.c { background: #fff; border: 1px solid #d0d7de; border-radius: 8px; padding: 6px 6px 4px; text-align: center; }
+.c { background: var(--x-surface); border: 1px solid var(--x-line); border-radius: 10px; padding: 6px 6px 4px; text-align: center; }
 .c svg { width: 104px; height: 104px; }
 .r { font-size: 17px; font-weight: bold; letter-spacing: 3px; min-height: 26px; }
 .r .sv svg { width: 20px; height: 20px; vertical-align: -3px; }
-.r .nm { font-size: 12px; border: 1px dotted #8c959f; border-radius: 3px; padding: 0 2px; letter-spacing: 0; }
-.k { font-size: 15px; color: #57606a; }
-.k span { font: 15px Consolas, "Courier New", monospace; color: #0969da; margin-left: 8px; }
+.r .nm { font-size: 12px; border: 1px dotted var(--x-muted); border-radius: 3px; padding: 0 2px; letter-spacing: 0; }
+.k { font-size: 15px; color: var(--x-muted); }
+.k span { font: 15px Consolas, "Courier New", monospace; color: var(--x-accent); margin-left: 8px; }
+@media print { body { background:#fff; } .c { break-inside:avoid; } }
 </style></head><body>
-<h1>徐码拆分图解</h1>
+<header class="heading"><h1>徐码拆分图解</h1><div data-xuma-theme-switch></div></header>
 <p>%d 个字的拆分，一个字根一种颜色，颜色的先后就是字根的先后：%s。字下面依次是字根、这个字、全码。
 这些字包括第 6 课里容易拆错的常用字，和口诀主根句里用到的例字。按字频排列。由 工具/build_data.py 生成（词库版本 %s）。</p>
 <div class="g">
 %s
 </div>
 </body></html>
-''' % (len(cells), '、'.join('<b style="color:%s">%s</b>' % (c, n) for c, n in zip(SPLIT_COLORS, SPLIT_COLOR_NAMES)),
+''' % (len(cells), '、'.join('<b style="color:var(--x-split-%d)">%s</b>' % (i, n) for i, n in enumerate(SPLIT_COLOR_NAMES, 1)),
        version, '\n'.join(cells)))
 
     # ───────────── 数据/简码表.md ─────────────
@@ -1261,7 +1281,7 @@ p { margin: 0 0 12px; color: #57606a; max-width: 980px; }
     md = ['# 简码表\n', stamp, '''
 简码就是全码的前一、二、三位：打到这里按空格，排在第一位的就是这个字。
 本表对应[本仓库的徐码方案](../Rime/README.md)。一简、二简沿用 forfudan 的词库；[`归档/`](../归档/) 两张字根图角上印的是官方一简，和本表不完全相同。
-[`字根图.html`](字根图.html) 默认不显示一简字，打开页面上的「显示一简字」开关以后，显示的就是本表这 26 个字。
+[字根图网页版](https://k1tacy.github.io/xuma-press/数据/字根图.html)（[`字根图.html`](字根图.html)）默认不显示一简字，打开页面上的「显示一简字」开关以后，显示的就是本表这 26 个字。
 
 ## 一级简码（26 个字，占日常文本约 %s）
 
@@ -1636,7 +1656,7 @@ GB2312 里有 %d 组字的规则全码相同且都是四码。其中 %d 组满�
 
 ## 用手机练
 
-用浏览器打开[练习器](练习器.html)。选择「字根练习」，或在「打字练习」中选「直接打编码（不用输入法）」，点「开始」后用题目下方的屏幕键盘。手机会默认展开键盘；如果收起了，点「屏幕键盘」即可展开。电脑也能展开，或继续用实体键盘。
+[打开网页版练习器](https://k1tacy.github.io/xuma-press/练习/练习器.html)，或用浏览器打开[练习器文件](练习器.html)。选择「字根练习」，或在「打字练习」中选「直接打编码（不用输入法）」，点「开始」后用题目下方的屏幕键盘。手机会默认展开键盘；如果收起了，点「屏幕键盘」即可展开。电脑也能展开，或继续用实体键盘。
 
 开始后，原位的按钮会变成「结束」。屏幕键盘的空格（字根练习里是「继续」）在最下面居中，竖屏手机较窄，横屏和宽屏较宽。展开键盘下的「调整空格键宽度」可以拖动滑块，两处练习共用这个设置；想恢复默认大小就点「恢复自动」。
 
