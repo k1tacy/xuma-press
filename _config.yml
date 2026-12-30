@@ -3,6 +3,8 @@
 title: 徐码简体入门
 description: 对形码零基础用户友好的徐码教程，只讲简体
 lang: zh-CN
+theme: jekyll-theme-primer
+repository_url: https://github.com/k1tacy/xuma-press
 
 # 用和 GitHub 网页同一套 Markdown 解析，表格、任务列表、折叠的答案才和在 GitHub 上看到的一样
 markdown: CommonMarkGhPages
