@@ -39,13 +39,14 @@ PUNCTUATION = {
 OPTIONS = (
     "yuhao_char_only", "yuhao_char_first", "cjk",
     "xuma_press_collision", "xuma_press_single_first", "xuma_postpone_full_code", "forfudan_single_char_only_for_full_code",
-    "yuhao_autocompletion_filter", "traditionalization", "simplification", "chaifen",
+    "yuhao_autocompletion_filter", "traditionalization", "simplification", "chaifen", "xuma_press_unique_commit",
 )
 
 SCHEMA = "xuma_forfudan"
 DLL = Path(r"C:\Program Files\Rime\weasel-0.17.4\rime.dll")
 COLLISION_OPTION = "xuma_press_collision"
 SHORT_OPTION = "xuma_press_single_first"
+UNIQUE_OPTION = "xuma_press_unique_commit"
 MATRIX = {
     "常用字过滤": {"yuhao_char_first": False, "yuhao_char_only": True},
     "全字集原排序": {"yuhao_char_first": False, "cjk": True},
@@ -438,6 +439,37 @@ def check_short_order(rime, scan):
     return result
 
 
+def check_full_commit(rime):
+    """Distinguish the fourth keystroke from explicit selection, punctuation and top-commit."""
+    enabled = rime.option(UNIQUE_OPTION)
+    result = {"default_enabled": enabled, "failures": {}}
+    cases = {
+        "u": (None, "u", "的"),
+        "uswb ": ("的", "", None),
+        "uswb.": ("的。", "", None),
+        "uswb,": ("的，", "", None),
+        "uswbu": ("的", "u", "的"),
+        "gokl": (None, "gokl", "融"),
+        "gokl.": ("融。", "", None),
+        "goklu": ("融", "u", "的"),
+        "gokl{semicolon}": ("副", "", None),
+    }
+    for on in (False, True):
+        rime.option(UNIQUE_OPTION, on)
+        expected = {**cases, "uswb": ("的", "", None) if on else (None, "uswb", "的"),
+                    "pftz": ("我们", "", None) if on else (None, "pftz", "我们")}
+        if not on:
+            expected["uswb{BackSpace}"] = (None, "usw", "的")
+            expected["uswb1"] = ("的", "", None)
+        for keys, want in expected.items():
+            actual = rime.probe(keys, 1)
+            got = actual["auto_commit"], actual["input"], next(iter(actual["candidates"]), None)
+            if got != want:
+                result["failures"][f"{int(on)}:{keys}"] = {"expected": want, "actual": got}
+    rime.option(UNIQUE_OPTION, enabled)
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("codes", nargs="*", help="要探测的按键序列；不指定则实测标点编码")
@@ -452,6 +484,7 @@ def main():
     parser.add_argument("--matrix", action="store_true", help="额外核对常用字、繁简、后置等方案开关")
     parser.add_argument("--check-short-order", action="store_true", help="核对三码顺序和数字键实际提交")
     parser.add_argument("--scan-short-order", action="store_true", help="同时遍历全部三码，核对重排不增删候选")
+    parser.add_argument("--check-full-commit", action="store_true", help="核对四码上屏开关、标点与顶屏")
     parser.add_argument("--limit", type=int, default=12, help="输出前 N 个候选，0 表示输出全部")
     args = parser.parse_args()
     if args.limit < 0:
@@ -462,6 +495,8 @@ def main():
         parser.error("--check-collisions 会测试方案默认开关，不与 --option 同时使用")
     if (args.check_short_order or args.scan_short_order) and args.option:
         parser.error("三码排序测试使用默认开关，不与 --option 同时使用")
+    if args.check_full_commit and args.option:
+        parser.error("四码上屏测试使用默认开关，不与 --option 同时使用")
     if not args.dll.is_file() or not args.rime_dir.is_dir():
         parser.error("请通过 --dll 与 --rime-dir 指定已安装的小狼毫 DLL 与 Rime 用户方案目录")
     sys.stdout.reconfigure(encoding="utf-8")
@@ -485,6 +520,9 @@ def main():
         if args.check_short_order or args.scan_short_order:
             result["short_order"] = short = check_short_order(rime, args.scan_short_order)
             failed |= not short["default_enabled"] or bool(short["failures"])
+        if args.check_full_commit:
+            result["full_commit"] = full_commit = check_full_commit(rime)
+            failed |= full_commit["default_enabled"] or bool(full_commit["failures"])
         probes = result["probes"] = {}
         for code in args.codes or PUNCTUATION:
             marks = PUNCTUATION.get(code)

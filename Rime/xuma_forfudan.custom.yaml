@@ -7,5 +7,11 @@ patch:
     - name: xuma_press_single_first
       states: [原三码顺序, 三码单字优先]
       reset: 1
+    - name: xuma_press_unique_commit
+      states: [四码等确认, 四码唯一自动上屏]
+      reset: 0
+  # 关闭原生「打到第四键立即上屏」，不改 max_code_length：第五个字母仍可顶屏。
+  "speller/auto_select": false
+  "engine/processors/@before 3": lua_processor@*xuma_press_speller
   # 在上游 20230915 方案中过完常用字筛选，再调整顺序；此时还没做繁简转换。
   "engine/filters/@before 5": lua_filter@*xuma_press
