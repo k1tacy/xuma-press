@@ -15,7 +15,7 @@
     〔我们⇒p;〕           打 p 再按分号，选到的是第二位的「我们」（撇号 ' 是第三位）
     〔今天→uwgf〕         词库里有这条：「今天」的编码是 uwgf（不管排第几）
 
-候选位置按方案默认设置（常用字前置）推算。全部通过时退出码为 0。
+候选位置按教案版默认设置（常用字前置、四码重码让位）推算。全部通过时退出码为 0。
 """
 import argparse
 import collections
@@ -43,15 +43,11 @@ class Env:
         self.code = B.derive_root_codes(entries, self.chaifen)
         for _i, p in B.load_tsv(os.path.join(HERE, '字根注释.tsv'), 6, '字根注释.tsv'):
             self.code.setdefault(p[1], p[0].lower())
-        self.pairs = set()
-        self.cands = collections.defaultdict(list)
-        for _region, text, c in entries:
-            self.pairs.add((text, c))
-            if text not in self.cands[c]:
-                self.cands[c].append(text)
-        if charset:
-            for c in self.cands:
-                self.cands[c] = [t for t in self.cands[c] if all(x in charset for x in t)]
+        if not charset:
+            sys.exit('缺少常用字集：%s，请用完整的上游方案核对教程。' % B.CHARSET_NAME)
+        self.pairs = {(text, c) for _region, text, c in entries}
+        self.cands = B.collisions.candidates(entries, charset)
+        B.collisions.apply(self.cands, B.collisions.read_rules())
         self.counts = collections.Counter()
 
     def check(self, text):
@@ -105,7 +101,7 @@ class Env:
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--rime-dir')
-    ap.add_argument('paths', nargs='*', help='要检查的文件或目录，默认是 README.md、教程/、口诀/、数据/、练习/、视频/、归档/')
+    ap.add_argument('paths', nargs='*', help='要检查的文件或目录，默认是 README.md、Rime/、教程/、口诀/、数据/、练习/、视频/、归档/')
     args = ap.parse_args()
     try:
         sys.stdout.reconfigure(errors='replace')
@@ -114,7 +110,7 @@ def main():
 
     env = Env(args.rime_dir)
     targets = args.paths or [os.path.join(ROOT, 'README.md')] + [
-        os.path.join(ROOT, d) for d in ('教程', '口诀', '数据', '练习', '视频', '归档')]
+        os.path.join(ROOT, d) for d in ('Rime', '教程', '口诀', '数据', '练习', '视频', '归档')]
     files = []
     for t in targets:
         if os.path.isdir(t):

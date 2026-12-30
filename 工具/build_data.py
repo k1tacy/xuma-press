@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-从 Rime 徐码方案（forfudan/xuma）的词库和拆分表，生成本仓库的数据表、口诀和练习清单。
+从 forfudan 的词库、拆分表和本仓库的 Rime 补丁，生成数据表、口诀和练习清单。
 
     python 工具/build_data.py                    # 自动找 Rime 用户目录
     python 工具/build_data.py --rime-dir D:/Rime
@@ -9,7 +9,7 @@
 读入：
     <Rime 用户目录>/xuma_forfudan.dict.yaml
     <Rime 用户目录>/opencc/xuma_forfudan_chaifen.txt
-    <Rime 用户目录>/lua/xuma/yuhao_char_filter.lua   （可缺：用来模拟“常用字前置”后的候选顺序）
+    <Rime 用户目录>/lua/xuma/yuhao_char_filter.lua   （用来模拟“常用字前置”后的候选顺序）
     工具/字频.tsv        单字频率
     工具/字根注释.tsv    人工写的字根说明
     工具/键位注释.tsv    人工写的键位特征和口诀主根句
@@ -35,6 +35,8 @@ import random
 import re
 import sys
 import unicodedata
+
+import collision_map as collisions
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -411,6 +413,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--rime-dir', help='Rime 用户目录（里面有 %s）' % DICT_NAME)
     ap.add_argument('--out', default=ROOT, help='输出到哪个仓库根目录（默认是本脚本的上一级）')
+    ap.add_argument('--refresh-collisions', action='store_true', help='按本仓库字频重新生成 Rime 四码让位表')
     args = ap.parse_args()
     try:
         sys.stdout.reconfigure(errors='replace')
@@ -424,15 +427,14 @@ def main():
     chaifen = load_chaifen(chaifen_path)
     charset = load_charset(os.path.join(rime, CHARSET_NAME))
     freq = load_freq(os.path.join(HERE, '字频.tsv'))
+    if not charset:
+        sys.exit('缺少常用字集：%s，请用完整的上游方案生成教案数据。' % CHARSET_NAME)
     notes = [dict(line=i, slot=p[0].lower(), tok=p[1], role=p[2], name=p[3], pinyin=p[4], note=p[5])
              for i, p in load_tsv(os.path.join(HERE, '字根注释.tsv'), 6, '字根注释.tsv')]
     keynotes = {p[0].lower(): dict(line=i, feature=p[1], hint=p[2], verse=p[3], mapping=p[4], skip=p[5])
                 for i, p in load_tsv(os.path.join(HERE, '键位注释.tsv'), 6, '键位注释.tsv')}
     print('词库：%s（版本 %s，%d 条）' % (dict_path, version, len(entries)))
     print('拆分表：%s（%d 字）' % (chaifen_path, len(chaifen)))
-    if charset is None:
-        print('提示：没找到 %s，候选顺序按词库原始顺序算。' % CHARSET_NAME)
-
     code = derive_root_codes(entries, chaifen)
     # 个别字根只出现在字的中间，编码里从来取不到它，没法反推：按注释里写的码位取
     declared = []
@@ -633,15 +635,14 @@ def main():
         return t
 
     # ── 候选顺序、简码 ──
-    cands = collections.defaultdict(list)       # 编码 → 候选（词库原始顺序，去重）
-    for region, text, c in entries:
-        if text not in cands[c]:
-            cands[c].append(text)
-    if charset:
-        # 模拟默认开着的“常用字前置”：不在常用字集里的候选会被挪到所有候选（包括联想出来的）的最后，
-        # 实际上等于翻不到，这里直接从候选里去掉。
-        for c in cands:
-            cands[c] = [t for t in cands[c] if all(x in charset for x in t)]
+    cands = collisions.candidates(entries, charset)
+    rules, collision_counts = collisions.derive(cands, {c: chaifen[c][1].lower() for c in gb}, freq)
+    if args.refresh_collisions:
+        collisions.write_rules(rules)
+    elif rules != collisions.read_rules():
+        sys.exit('四码让位表和词库或字频不一致。请核对基础方案，确认后用 --refresh-collisions 重新生成。')
+    original_first = {ts[0] for ts in cands.values() if ts}
+    collisions.apply(cands, rules)
     best = {}                                    # 字 → 它排第一的最短编码
     for c, lst in cands.items():
         if not lst:
@@ -968,7 +969,7 @@ def main():
 
     # ───────────── 口诀/字根口诀.md ─────────────
     md = ['# 徐码字根口诀（简体）\n', stamp, '''
-适用于新徐码 2023-01-15 码表、forfudan 的 Rime 方案。只收简体字用得到的字根：%d 个码位。
+适用于新徐码 2023-01-15 码表和[本仓库的徐码方案](../Rime/README.md)。只收简体字用得到的字根：%d 个码位。
 口诀里的每一项都由脚本对照词库核对过。每个字根长什么样、出现在哪些字里，查 [`数据/字根表.md`](../数据/字根表.md)。
 
 ## 怎么用
@@ -1159,12 +1160,12 @@ i.x { color: #cf222e; font-weight: bold; }
 <div class="page">
 <input type="checkbox" id="j1sw" autocomplete="off">
 <h1>徐码简体字根图</h1><label class="sw" for="j1sw">显示一简字</label>
-<div class="sub">新徐码 2023-01-15 码表 · forfudan 的 Rime 方案（词库版本 %s）· 只列简体字用得到的字根 · 由 工具/build_data.py 生成</div>
+<div class="sub">新徐码 2023-01-15 码表 · <a href="../Rime/">本仓库的徐码方案</a>（词库版本 %s）· 只列简体字用得到的字根 · 由 工具/build_data.py 生成</div>
 %s
 <div class="legend">
 <span class="z折">折区 A–D</span><span class="z横">横区 E–J</span><span class="z竖">竖区 K–O</span><span class="z撇">撇区 P–V</span><span class="z点">点区 W–Z</span><br>
 每个键从上到下：键名；首主根（小码 v）；第二主根（小码 u，同一行的形状都算同一个码）；副根，按常用程度从高到低排。<br>
-<div class="j1n">键名右边的字是一简字：打这个键再按空格，出来的就是它。这是 forfudan 方案的一简，和官方码表、官方字根图上印的不完全相同。</div>
+<div class="j1n">键名右边的字是一简字：打这个键再按空格，出来的就是它。教案版沿用 forfudan 的一简，和官方码表、官方字根图上印的不完全相同。</div>
 字根后面的小字母是小码，<i class="x">红色</i>表示它不是读音的首字母；灰色小字是变形。没有独立字符的形状是照着例字描出来的，它在哪个字里见第二页。<br>
 分区歌：折，丝耳女尸；横，王手石草木土；竖，日虫山目口；撇，竹鱼禾月人心金；点，宝火言水。　单笔画：横 Gu　竖 Ku　撇 Pu　点、捺 Wu　顺时针的折 Bu　逆时针的折 Cu。
 </div>
@@ -1257,7 +1258,7 @@ p { margin: 0 0 12px; color: #57606a; max-width: 980px; }
     cov_j2 = sum(freq.get(t, 0) for t in set(t for _, t in j2_chars) - set(j1.values()))
     md = ['# 简码表\n', stamp, '''
 简码就是全码的前一、二、三位：打到这里按空格，排在第一位的就是这个字。
-本表是 forfudan 方案的设置，和官方码表不完全相同；[`归档/`](../归档/) 里两张字根图角上印的一简字是官方码表的，和本表对不上时以本表为准。
+本表对应[本仓库的徐码方案](../Rime/README.md)。一简、二简沿用 forfudan 的词库；[`归档/`](../归档/) 两张字根图角上印的是官方一简，和本表不完全相同。
 [`字根图.html`](字根图.html) 默认不显示一简字，打开页面上的「显示一简字」开关以后，显示的就是本表这 26 个字。
 
 ## 一级简码（26 个字，占日常文本约 %s）
@@ -1275,7 +1276,7 @@ p { margin: 0 0 12px; color: #57606a; max-width: 980px; }
     md.append('''
 ## 二级简码（%d 个简体字，加上一简共占日常文本约 %s）
 
-两个字母加空格。行是第一码，列是第二码。二简一共 %d 个码位，其中 %d 个放的是简体字，其余放的是繁体字或符号，表里照样列出，只打简体的话不用管。
+两个字母加空格。行是第一码，列是第二码。二简一共 %d 个码位，其中 %d 个放的是简体字，其余放的是繁体字或符号。表中只列首选；排在其他位置的标点见[第 9 课](../教程/09-日常使用.md#用二简打标点)。
 
 ''' % (len(j2_chars), pct(cov_j1 + cov_j2, total, 0), len(jian2), len(j2_chars)))
     md.append('| | ' + ' | '.join(KEYS) + ' |\n')
@@ -1291,8 +1292,7 @@ p { margin: 0 0 12px; color: #57606a; max-width: 980px; }
     md.append('''
 ## 三级简码
 
-三个字母加空格，词库里有 %d 个。它不省击键，好处是不用想第四码：首根是副根的字，打完三个大码就出字了。
-不用专门背，打字时打到第三码看一眼候选即可。
+三个字母加空格，词库的三简首选区有 %d 条。三简加空格也是四键；它可以省去找第四码或选重的动作。教案版用已有的三简来给部分同码字让出四码首位，见[重码统计](统计.md#四码重码让位)。
 
 ## 按最短编码统计（单字，按字频加权）
 
@@ -1329,7 +1329,7 @@ p { margin: 0 0 12px; color: #57606a; max-width: 980px; }
 
 - **拆分**：字根按顺序列出。
 - **全码**：大写是大码，小写是小码。
-- **最短码**：这个字排在候选第一位的最短编码，打完按空格（四码不用按）。
+- **最短码**：优先列出这个字排在第一位的最短编码。如果没有首选打法，则列全码并注明「需选重」。
 - **备注**：`字根字`＝本身就是字根；`※`＝拆出了单笔画或没有名字的零碎形状，初学时多看一眼；`需选重`＝没有哪个编码能让它排第一；
   `全码排第 2`＝它有更短的简码，打全码时第一位让给了别的字，练全码时看到它排在第二位不算错。
 ''' % (TOP_TABLE, pct(top_cov[1500], total))]
@@ -1357,8 +1357,9 @@ p { margin: 0 0 12px; color: #57606a; max-width: 980px; }
             typn += 1
     nf_common = [c for c in no_first if c in common]
     md = ['# 统计数字\n', stamp, '''
-教程里引用的数字都出自这里。字频用的是 `工具/字频.tsv`，范围是 GB2312 的 %d 个字；「日常文本」指按这份字频加权。
-候选顺序按方案的默认设置（常用字前置）推算。
+字频用的是 `工具/字频.tsv`，范围是 GB2312 的 %d 个字；「日常文本」指按这份字频加权。
+候选顺序按[教案版](../Rime/README.md)的默认设置（常用字前置、四码重码让位）推算，只统计固定词库的精确候选，不计个人用户词库和预测候选。
+下文的平均击键按不足四码时另按一个选词键、满四码时按四键估算，不计停顿或另选非首位的开销。
 
 ## 来源
 
@@ -1454,14 +1455,26 @@ p { margin: 0 0 12px; color: #57606a; max-width: 980px; }
        typ_total, typ2, typ3, typn))
     for n in (100, 300, 500, 1000, 1500, 2500, 3500):
         md.append('| %d | %s |\n' % (n, pct(top_cov[n], total)))
+    before_common = sum(c not in original_first for c in common)
+    md.append('''
+## 四码重码让位
+
+GB2312 里有 %d 组字的规则全码相同且都是四码。其中 %d 组满足教案版的让位条件；另有 %d 组的前三码已被其他候选占用，保持原样。没有新增三简条目。对本仓库字频前 %d 的字，没有任何首选打法的字由 %d 个减到 %d 个。这个数字不是全码重码组数，也不是连续输入实测的选重率。
+
+| 三简首选 | 四码 | 原首选 | 教案版首选 |
+|:--|:--|:--|:--|
+''' % (collision_counts['groups'], len(rules), collision_counts['prefix_occupied'], TOP_COMMON, before_common, len(nf_common)))
+    for full, (high, other) in sorted(rules.items(), key=lambda pair: (-freq[pair[1][0]], pair[0])):
+        md.append('| `%s` %s | `%s` | %s | %s |\n' % (full[:3], high, full, high, other))
     md.append('''
 ## 常用 %d 字里需要选重的字（%d 个）
 
-这些字和另一个更常用的字全码相同，打完全码后它排在第二位或第三位，按 `;` 或 `'` 选。括号里是排在它前面的字。
+这些字在统计口径下没有首选打法。打全码后，按 `;` 选第二位、按 `'` 选第三位。括号里标出该字的候选位置和当前首选。
 
 %s
 ''' % (TOP_COMMON, len(nf_common),
-       '　'.join('%s %s（%s）' % (c, chaifen[c][1].lower(), cands[chaifen[c][1].lower()][0]) for c in nf_common)
+       '　'.join('%s `%s`（第 %d 位，首选%s）' % (c, full, cands[full].index(c) + 1, cands[full][0])
+                 for c in nf_common for full in [chaifen[c][1].lower()])
        or '（没有）'))
     write(os.path.join(out, '数据', '统计.md'), ''.join(md))
 
