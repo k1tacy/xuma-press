@@ -2,7 +2,10 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="darkreader-lock">
 <title>徐码教程 · 动画</title>
+<link rel="stylesheet" href="../assets/theme.css"><script src="../assets/theme.js" data-xuma-recording></script>
 <style>
 /* 字体：有 字体/ 里的文件就用它们（渲染成片时必须有），没有就退回系统字体（只影响预览时的观感） */
 @font-face { font-family: "XumaSans"; font-weight: 400; src: url("字体/NotoSansSC-Regular.otf"); }
@@ -130,9 +133,58 @@ body.rec #ctl { display:none; }
 #tele .cur { font-size:34px; line-height:1.5; }
 #tele .nxt { font-size:20px; line-height:1.5; color:#8b949e; margin-top:8px; }
 #tele .info { font-size:15px; color:#8b949e; margin-top:8px; }
+/* 主题只改浏览器里的预览。rec=1 保留原浅色画面、尺寸和配色，方便重录。 */
+:root:not([data-theme-recording]) {
+  --ink:var(--x-fg); --mute:var(--x-muted); --acc:var(--x-accent); --ok:var(--x-ok); --bad:var(--x-danger); --line:var(--x-line);
+  --z折:var(--x-zone-a); --z横:var(--x-zone-b); --z竖:var(--x-zone-c); --z撇:var(--x-zone-d); --z点:var(--x-zone-e);
+  --stage-bg:var(--x-light, #f8f7f4) var(--x-dark, #141414);
+  --tip-bg:var(--x-light, #e5f2e8) var(--x-dark, #202020);
+  --warn-bg:var(--x-light, #fff1d6) var(--x-dark, #202020);
+  --info-bg:var(--x-surface);
+  --highlight:var(--x-light, #a5480a) var(--x-dark, #e6b677);
+  --highlight-bg:var(--x-light, #ffd33d6b) var(--x-dark, #ffae4029);
+}
+html:not([data-theme-recording]), body:not(.rec) { background:var(--x-bg); color:var(--x-fg); }
+body:not(.rec) { display:grid; grid-template-rows:minmax(0, 1fr) auto; padding-top:52px; }
+body:not(.rec) :is(#wrap, #tele) { position:relative; inset:auto; grid-area:1 / 1; min-width:0; }
+body:not(.rec) #stage { background:var(--stage-bg); }
+body:not(.rec) .card.提示 { background:var(--tip-bg); border-color:var(--ok); }
+body:not(.rec) .card.注意 { background:var(--warn-bg); border-color:var(--highlight); }
+body:not(.rec) .card.信息 { background:var(--info-bg); border-color:var(--line); }
+body:not(.rec) .khi { border-color:var(--highlight); background:var(--highlight-bg); }
+body:not(.rec) :is(.rbox,.take,.inp,.cbox,.rcard) { background:var(--x-surface); }
+body:not(.rec) :is(code,.bart) { background:var(--x-code); }
+body:not(.rec) .crow.sel { background:var(--x-select); }
+body:not(.rec) :is(#mark,.key .kl,.klab,.rcode .s,.arrow,.crow .c,.vit .cap,.gcell .r,.wch .f) { color:var(--mute); }
+body:not(.rec) .tr { border-bottom-color:var(--line); }
+#player-head { position:absolute; z-index:3; inset:8px 12px auto; display:flex; justify-content:space-between; align-items:center; }
+#player-head a { color:var(--acc); font-size:14px; }
+#player-head [data-xuma-theme-switch] { margin-inline-start:auto; }
+body.rec #player-head { display:none; }
+#index { background:var(--x-bg); color:var(--x-fg); padding:56px clamp(16px, 5vw, 60px) 24px; }
+#index a { max-width:920px; margin:7px 0; font-size:20px; padding:10px 14px; color:var(--acc); background:var(--x-surface); border:1px solid var(--line); border-radius:10px; }
+#index a:hover { background:var(--x-hover); }
+#index .m { color:var(--mute); }
+body:not(.rec) #ctl { position:relative; inset:auto; grid-area:2 / 1; min-width:0; min-height:54px; height:auto;
+  background:var(--x-surface); color:var(--x-fg); border-top:1px solid var(--line); flex-wrap:wrap; }
+#ctl button, #ctl select { flex:none; background:var(--x-bg); color:var(--x-fg); border-color:var(--line); }
+#ctl button:hover, #ctl select:hover { background:var(--x-hover); }
+body:not(.rec) #tele { align-self:end; z-index:1; max-height:60%; overflow:auto;
+  background:var(--x-surface); color:var(--x-fg); border-top:1px solid var(--line); }
+#tele .bar { background:var(--x-code); }
+#tele .bar div { background:var(--highlight); }
+#tele :is(.nxt,.info) { color:var(--mute); }
+@media (max-width:650px) {
+  body:not(.rec) #ctl { justify-content:center; gap:4px 6px; padding:6px; }
+  #ctl button, #ctl select { padding:3px 6px; }
+  #ctl .t { min-width:0; }
+  #seek { min-width:72px; }
+  body:not(.rec) #tele { padding:12px; }
+}
 </style>
 </head>
 <body>
+<header id="player-head"><a id="back-index" href="?" hidden>← 课程目录</a><div data-xuma-theme-switch></div></header>
 <div id="wrap"><div id="stage"><div id="mark"></div><div id="sub"></div></div></div>
 <div id="tele"><div class="bar"><div id="tbar"></div></div><div class="cur" id="tcur"></div><div class="nxt" id="tnxt"></div><div class="info" id="tinfo"></div></div>
 <div id="ctl">
@@ -140,8 +192,8 @@ body.rec #ctl { display:none; }
   <button id="bprev" title="上一句（←）">◀</button>
   <button id="bnext" title="下一句（→）">▶</button>
   <span class="t" id="ttime">0:00 / 0:00</span>
-  <input type="range" id="seek" min="0" max="1000" value="0">
-  <select id="speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select>
+  <input type="range" id="seek" min="0" max="1000" value="0" aria-label="播放进度">
+  <select id="speed" aria-label="播放速度"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select>
   <button id="bsub" title="开关字幕（S）">字幕</button>
   <button id="btele" title="提词：下方显示整句旁白和这一句剩余的时间，照着它录音">提词</button>
   <button id="baudio" title="选一个配音文件，和动画一起播放">配音…</button>
@@ -156,16 +208,21 @@ body.rec #ctl { display:none; }
 'use strict';
 (function () {
 const Q = new URLSearchParams(location.search);
+const RECORDING = Q.get('rec') === '1';
+if (RECORDING) document.body.classList.add('rec');
 const LESSON = Q.get('课') !== null ? Q.get('课') : Q.get('n');
 const D = window.XUMA_VDATA;
 const $ = s => document.querySelector(s);
 const stage = $('#stage');
+$('#back-index').hidden = LESSON === null || RECORDING;
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 // 行内标记：`代码`、**加粗**、\n 换行
 const rich = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\\n/g, '<br>');
 const ZC = { '折': 'var(--z折)', '横': 'var(--z横)', '竖': 'var(--z竖)', '撇': 'var(--z撇)', '点': 'var(--z点)' };
-const ZD = { '折': '#b93a32', '横': '#1f6fb2', '竖': '#2e7d4f', '撇': '#b0700c', '点': '#7b3fa0' };
-const SPLIT = ['#d1495b', '#1f78b4', '#2e8b57', '#d68910', '#7d3c98', '#5a6570'];
+const paint = (name, original) => RECORDING ? original : `var(--${name})`;
+const ZD = Object.fromEntries(['折', '横', '竖', '撇', '点'].map((zone, i) => [zone,
+  paint(`x-zone-ink-${'abcde'[i]}`, ['#b93a32','#1f6fb2','#2e7d4f','#b0700c','#7b3fa0'][i])]));
+const SPLIT = ['#d1495b', '#1f78b4', '#2e8b57', '#d68910', '#7d3c98', '#5a6570'].map((color, i) => paint(`x-split-${i + 1}`, color));
 const cap = c => c[0].toUpperCase() + c.slice(1);
 const px = v => v + 'px';
 
@@ -180,7 +237,10 @@ if (LESSON === null) {
   $('#ctl').style.display = 'none';
   const list = window.XUMA_VINDEX || [];
   idx.innerHTML = '<h1>徐码教程 · 动画</h1><p class="m">点一课开始看。空格播放/暂停，← → 上一句/下一句，S 开关字幕，F 全屏。</p>' +
-    list.map(x => `<a href="?课=${x.id}">第 ${x.id} 课　${esc(x.title)}　<span class="m">${Math.floor(x.total / 60)} 分 ${Math.round(x.total % 60)} 秒，${x.cues} 句</span></a>`).join('') +
+    list.map(x => {
+      const seconds = Math.round(x.total);
+      return `<a href="?课=${x.id}">第 ${x.id} 课　${esc(x.title)}　<span class="m">${Math.floor(seconds / 60)} 分 ${seconds % 60} 秒，${x.cues} 句</span></a>`;
+    }).join('') +
     (list.length ? '' : '<p>没有找到 输出/目录.js。请先在仓库根目录运行 <code>python 工具/build_video.py</code>。</p>');
   return;
 }
@@ -222,7 +282,7 @@ function svgStrokes(paths, groups, opt) {
 // 一个字根的样子：有图样的画出来（只画它自己的几笔），否则直接用字符
 function tok(t, color) {
   const sh = D.shapes[t];
-  if (sh) return svgStrokes(D.strokes[sh.h].p, [{ on: sh.on, color: color || '#1f2328' }], { crop: true });
+  if (sh) return svgStrokes(D.strokes[sh.h].p, [{ on: sh.on, color: color || paint('x-stroke', '#1f2328') }], { crop: true });
   if (t[0] === '{') return `<span style="font-size:.42em">${esc((D.roots[t] || {}).n || t)}</span>`;
   return esc(t);
 }
@@ -230,7 +290,7 @@ function tok(t, color) {
 function tokInHost(t, color) {
   const sh = D.shapes[t];
   if (!sh) return tok(t, color);
-  return svgStrokes(D.strokes[sh.h].p, [{ on: sh.on, color: color || '#1f2328' }], { rest: '#c9d1d9' });
+  return svgStrokes(D.strokes[sh.h].p, [{ on: sh.on, color: color || paint('x-stroke', '#1f2328') }], { rest: paint('x-stroke-rest', '#c9d1d9') });
 }
 const codeOf = t => (D.roots[t] || {}).c || '??';
 
@@ -334,7 +394,7 @@ const OPS = {
         const left = x + [0, 0.33, 0.83][ri] * kw + i * (kw + gap), top = y + ri * (kh + gap);
         const mid = show === '一简' ? esc(D.jian1[k] || '') : show === '主根' ? (ki.v ? esc(ki.v) : '') : '';
         const e = mk('key', `<div class="kl">${k.toUpperCase()}</div><div class="kv" style="font-size:${Math.round(kh * 0.43)}px">${mid}</div>`,
-          { left: px(left), top: px(top), width: px(kw), height: px(kh), background: show === '空' ? '#fff' : ZC[ki.z] });
+          { left: px(left), top: px(top), width: px(kw), height: px(kh), background: show === '空' ? paint('x-surface', '#fff') : ZC[ki.z] });
         add(e, t + 0.012 * (ri * 10 + i), { y: 18 }, 0.35);
         rects[k] = { left, top, kw, kh };
       });
@@ -364,7 +424,7 @@ const OPS = {
     zones.forEach((z, i) => {
       const y = num(o.k.y, 215) + i * 132;
       add(mk('', `<span style="display:inline-block;width:170px;font-size:56px;font-weight:700;color:${ZD[z[0]]}">${z[0]}</span>` +
-        `<span style="display:inline-block;width:420px;font:52px var(--mono);color:#57606a;letter-spacing:8px">${z[1]}</span>` +
+        `<span style="display:inline-block;width:420px;font:52px var(--mono);color:${paint('x-muted', '#57606a')};letter-spacing:8px">${z[1]}</span>` +
         `<span style="font-size:84px;font-weight:700;letter-spacing:14px">${z[2]}</span>`,
         { left: px(num(o.k.x, 190)), top: px(y), width: '1560px', background: ZC[z[0]], borderRadius: '20px', padding: '8px 30px', whiteSpace: 'nowrap' }), t + i * step, { x: -60 });
     });
@@ -425,8 +485,8 @@ const OPS = {
     const tilde = it => it[0].indexOf('~') > 0;       // 联想出来的候选：字后面带 ~ 和还要再打的字母
     const t2 = t + 0.3 + keys.length * ks + 0.2;
     const sel = num(o.k.选, 1);
-    const cm = c => !c ? '' : typeof c === 'string' ? esc(c) : '〔' + c.r.map(r => tok(r, '#57606a')).join('') + '・' + esc(c.f) + '・' + esc(c.s) + '〕';
-    add(mk('cbox', list.map((it, i) => `<div class="crow${i === sel - 1 ? ' sel' : ''}"${tilde(it) ? ' style="color:#8c959f"' : ''}><span class="n">${i + 1}.</span>${esc(it[0])}<span class="c">${cm(it[1])}</span></div>`).join(''),
+    const cm = c => !c ? '' : typeof c === 'string' ? esc(c) : '〔' + c.r.map(r => tok(r, paint('x-muted', '#57606a'))).join('') + '・' + esc(c.f) + '・' + esc(c.s) + '〕';
+    add(mk('cbox', list.map((it, i) => `<div class="crow${i === sel - 1 ? ' sel' : ''}"${tilde(it) ? ` style="color:${paint('x-muted', '#8c959f')}"` : ''}><span class="n">${i + 1}.</span>${esc(it[0])}<span class="c">${cm(it[1])}</span></div>`).join(''),
       { left: px(x), top: px(y + 104), width: px(w) }), t2, { y: -20 });
     if (o.a.includes('上屏')) {
       const t3 = t2 + num(o.k.等, 1.1);
@@ -461,7 +521,7 @@ const OPS = {
     V.items.forEach((it, i) => {
       let pic;
       const wi = Math.round(w * units[i]);
-      if (it.host) pic = svgStrokes(D.strokes[it.host].p, [{ on: it.on, color: ZD[zone] }], { rest: '#c9d1d9' });
+      if (it.host) pic = svgStrokes(D.strokes[it.host].p, [{ on: it.on, color: ZD[zone] }], { rest: paint('x-stroke-rest', '#c9d1d9') });
       else pic = `<div class="t" style="color:${ZD[zone]}${it.shapes.length > 1 ? ';font-size:' + Math.min(150, Math.floor(wi * 0.86 / it.shapes.length)) + 'px;letter-spacing:6px' : ''}">${it.shapes.map(s => tok(s, ZD[zone])).join('')}</div>`;
       add(mk('vit', `${pic}<div class="cap">${esc(it.name)}<i>${it.codes}</i></div>`, { left: px(x), top: px(y + 210), width: px(wi) }), t + 0.6 + i * step, { y: 30 }, 0.4);
       x += wi;
@@ -683,7 +743,7 @@ function tapNext() {
   if (!L) { stage.innerHTML = '<div style="padding:80px;font-size:44px;line-height:1.8">没有找到 输出/第' + esc(LESSON) + '课.js。</div>'; fit(); return; }
   document.title = '第 ' + LESSON + ' 课　' + L.title;
   try { compile(L); }
-  catch (e) { stage.innerHTML = '<div style="padding:80px;font-size:40px;color:#cf222e">脚本有错：' + esc(e.message) + '</div>'; fit(); window.__error = e.message; return; }
+  catch (e) { stage.innerHTML = '<div style="padding:80px;font-size:40px;color:var(--bad)">脚本有错：' + esc(e.message) + '</div>'; fit(); window.__error = e.message; return; }
   if (document.fonts && document.fonts.ready) { try { await document.fonts.load('40px XumaSans'); await document.fonts.load('700 40px XumaSans'); await document.fonts.load('40px XumaMono'); await document.fonts.load('700 40px XumaMono'); await document.fonts.ready; } catch (e) {} }
   fit(); window.addEventListener('resize', fit);
   if (Q.get('sub') === '0') document.body.classList.add('nosub');
@@ -700,14 +760,17 @@ function tapNext() {
   $('#faudio').onchange = e => { const f = e.target.files[0]; if (f) { audio = new Audio(URL.createObjectURL(f)); $('#baudio').textContent = '配音 ✓'; } };
   $('#btap').onclick = tapStart;
   document.addEventListener('keydown', e => {
+    if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return;
+    const control = e.target instanceof Element && e.target.closest('a, button, input, select, [data-xuma-theme-switch]');
+    if (control && control.closest('[data-xuma-theme-switch]')) return;
     if (tap) { if (e.key === 'Enter') { e.preventDefault(); tapNext(); } else if (e.key === 'Escape') { tap = null; $('#tele').style.display = tele ? 'block' : 'none'; if (audio) audio.pause(); } return; }
+    if (control && !['s', 'S', 'f', 'F'].includes(e.key)) return;
     if (e.code === 'Space') { e.preventDefault(); play(); }
     else if (e.key === 'ArrowLeft') $('#bprev').click();
     else if (e.key === 'ArrowRight') $('#bnext').click();
     else if (e.key === 's' || e.key === 'S') $('#bsub').click();
     else if (e.key === 'f' || e.key === 'F') $('#bfull').click();
   });
-  if (Q.get('rec') === '1') { document.body.classList.add('rec'); fit(); }
   requestAnimationFrame(tick);
   // 给渲染脚本和测试用
   const fontOk = !!(document.fonts && document.fonts.check && document.fonts.check('40px XumaSans'));
