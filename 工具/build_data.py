@@ -1044,8 +1044,7 @@ def main():
     write(os.path.join(out, '口诀', '字根口诀.md'), ''.join(md))
 
     # ───────────── 数据/字根图.html ─────────────
-    # 每个键右上角的一简字（.j1）默认不显示，由标题旁的「显示一简字」开关控制。开关是一个藏起来的复选框（#j1sw）
-    # 加一个 label，显示和隐藏全靠 CSS 的 :checked，不用脚本；打印时按开关当时的状态来。
+    # 一简字由标题旁有可见标签的复选框（#j1sw）控制，不用脚本；打印时沿用它当时的状态。
     j1 = dict(jian1)
 
     def hesc(x):
@@ -1054,8 +1053,9 @@ def main():
     def glyph(t, color='var(--x-stroke)'):
         if t in shape and (t.startswith('{') or ord(t[0]) >= 0x20000):   # 没有字符或字符生僻的形状：画出来
             host, on = shape[t]
-            return '<span class="sv" title="%s">%s</span>' % (
-                hesc(t), svg_shape(outlines[host], on, hi=color, crop=True, standalone=False))
+            name = hesc(t).replace('"', '&quot;')
+            return '<span class="sv" role="img" aria-label="%s" title="%s">%s</span>' % (
+                name, name, svg_shape(outlines[host], on, hi=color, crop=True, standalone=False))
         if t.startswith('{'):                     # 没有图样的就写名字
             return '<span class="nm">%s</span>' % hesc(note_by_tok[t]['name'])
         return hesc(t)
@@ -1078,7 +1078,7 @@ def main():
                 subs.append('<span class="r">%s%s<i%s>%s</i></span>' % (
                     glyph(pr['tok']), var, ' class="x"' if sl in exc_set else '', sl[1]))
             cells.append(
-                '<div class="key z%s"><div class="hd"><div><b>%s</b><span class="zone-mark">%s</span></div><span class="j1">%s</span></div>'
+                '<div class="key z%s"><div class="hd"><div><b>%s</b><span class="zone-mark">%s区</span></div><span class="j1">%s</span></div>'
                 '<div class="v">%s%s<i>v</i></div><div class="u">%s<i>u</i></div><div class="s">%s</div></div>' % (
                     ZONE_OF[k], k.upper(), ZONE_OF[k], hesc(j1.get(k, '')),
                     vmain or '<span class="none">（魚）</span>', ('<span class="var">%s</span>' % vvar) if vvar else '',
@@ -1104,6 +1104,7 @@ def main():
 
     html = '''<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>徐码简体字根图</title>
+<meta name="darkreader-lock">
 <link rel="stylesheet" href="../assets/theme.css"><script src="../assets/theme.js"></script>
 <style>
 @page { size: A4 landscape; margin: 7mm; }
@@ -1117,28 +1118,30 @@ a { color:var(--x-accent); }
 .sub { color: var(--x-muted); font-size: 13px; margin-bottom: 10px; }
 .page { width: 1500px; page-break-after: always; margin-bottom: 26px; }
 #j1sw { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
-.sw { display: inline-block; position: relative; margin-left: 16px; padding-left: 36px; font-size: 13px; color: var(--x-muted); cursor: pointer; user-select: none; }
-.sw::before, .sw::after { content: ""; position: absolute; transition: all .15s; }
-.sw::before { left: 0; top: 1px; width: 30px; height: 16px; border-radius: 8px; background: var(--x-line); }
-.sw::after { left: 2px; top: 3px; width: 12px; height: 12px; border-radius: 6px; background: #fff; }
+.sw { display: inline-flex; align-items: center; min-height: 24px; position: relative; margin-left: 16px; padding-left: 36px; font-size: 13px; color: var(--x-muted); cursor: pointer; user-select: none; }
+.sw::before, .sw::after { content: ""; position: absolute; top: 50%%; transform: translateY(-50%%); }
+.sw::before { left: 0; width: 30px; height: 16px; border: 1px solid var(--x-muted); border-radius: 8px; background: var(--x-line); }
+.sw::after { left: 2px; width: 12px; height: 12px; border-radius: 6px; background: #fff; }
 #j1sw:checked ~ .sw::before { background: var(--x-accent); }
 #j1sw:checked ~ .sw::after { left: 16px; }
-#j1sw:focus-visible ~ .sw { outline: 2px solid var(--x-accent); outline-offset: 2px; border-radius: 4px; }
-#j1sw:checked ~ .row .j1 { display: inline; }
+#j1sw:focus-visible ~ .sw, .keyboard-scroll:focus-visible { outline: 2px solid var(--x-accent); outline-offset: 3px; border-radius: 4px; }
+#j1sw:checked ~ .keyboard-scroll .j1 { display: inline; }
 .j1n { display: none; }
 #j1sw:checked ~ .legend .j1n { display: block; }
-.row { display: flex; gap: 6px; margin-bottom: 6px; }
-.r1 { margin-left: 3.2%%; } .r2 { margin-left: 8%%; }
-.key { width: 9.35%%; min-height: 172px; border: 1px solid var(--x-line); border-radius: 8px; padding: 5px 7px; }
+.scroll-hint { margin: 0 0 6px; color: var(--x-muted); font-size: 13px; }
+.keyboard { display: grid; width: max-content; gap: 6px; }
+.row { display: grid; grid-auto-flow: column; grid-auto-columns: 140px; justify-content: start; gap: 6px; }
+.r1 { margin-left: 48px; } .r2 { margin-left: 120px; }
+.key { height: 228px; border: 1px solid var(--x-line); border-radius: 8px; padding: 5px 7px; }
 .z折 { --zone-bg:var(--x-zone-a); --zone-ink:var(--x-zone-ink-a); }
 .z横 { --zone-bg:var(--x-zone-b); --zone-ink:var(--x-zone-ink-b); }
 .z竖 { --zone-bg:var(--x-zone-c); --zone-ink:var(--x-zone-ink-c); }
 .z撇 { --zone-bg:var(--x-zone-d); --zone-ink:var(--x-zone-ink-d); }
 .z点 { --zone-bg:var(--x-zone-e); --zone-ink:var(--x-zone-ink-e); }
 .key, .card { background:var(--zone-bg); border-top:2px solid var(--zone-ink); }
-.hd { display: flex; justify-content: space-between; align-items: baseline; }
+.hd { display: flex; justify-content: space-between; align-items: baseline; line-height: 30px; }
 .hd b { font-size: 21px; color:var(--zone-ink); } .j1 { display: none; font-size: 17px; color: var(--x-muted); }
-.zone-mark { display:inline-block; margin-inline-start:5px; color:var(--zone-ink); font-size:11px; }
+.zone-mark { display:inline-block; margin-inline-start:5px; color:var(--zone-ink); font-size:12px; }
 .v { font-size: 25px; line-height: 1.3; text-align: center; }
 .u { font-size: 15px; text-align: center; border-bottom: 1px dashed var(--x-line); padding-bottom: 3px; margin-bottom: 4px; word-spacing: 2px; }
 .s { font-size: 18px; line-height: 1.5; }
@@ -1161,30 +1164,42 @@ i.x { color: var(--x-danger); font-weight: bold; }
 .txt .sv svg { width: 30px; height: 30px; vertical-align: -5px; }
 .cap { font-size: 13px; line-height: 1.2; color: var(--x-muted); }
 .cap i { font-size: 11px; }
-@media screen { .page { width:min(1500px, 100%%); page-break-after:auto; } }
+@media screen {
+  .page { width:min(1500px, 100%%); page-break-after:auto; }
+  .keyboard-scroll { overflow-x:auto; }
+}
 @media screen and (max-width:1050px) {
-  .row { display:grid; grid-template-columns:repeat(auto-fit, minmax(116px, 1fr)); }
-  .r1, .r2 { margin-left:0; } .key { width:auto; min-height:0; }
   .cards { grid-template-columns:repeat(auto-fit, minmax(min(100%%, 258px), 1fr)); }
+}
+@media (forced-colors:active) {
+  .sw::before, .sw::after { forced-color-adjust: none; }
+  .sw::before { border-color: ButtonText; background: ButtonFace; }
+  .sw::after { background: ButtonText; }
+  #j1sw:checked ~ .sw::before { border-color: Highlight; background: Highlight; }
+  #j1sw:checked ~ .sw::after { background: HighlightText; }
+  #j1sw:focus-visible ~ .sw, .keyboard-scroll:focus-visible { outline-color: Highlight; }
 }
 /* 打印：版面仍按 1500px 排，再整体缩到 A4 横放的可打印宽度（283mm，约 1069px），每一页正好一张纸；底色照常印出来 */
 @media print {
   body { padding: 0; background:#fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .page { margin: 0; zoom: .71; }
-  .sw, .theme-row { display: none; }
+  .sw, .theme-row, .scroll-hint { display: none; }
 }
 </style></head><body>
 <div class="theme-row"><div data-xuma-theme-switch></div></div>
-<div class="page">
+<main><div class="page">
 <input type="checkbox" id="j1sw" autocomplete="off">
-<h1>徐码简体字根图</h1><label class="sw" for="j1sw">显示一简字</label>
+<h1 id="chart-title">徐码简体字根图</h1><label class="sw" for="j1sw">显示一简字</label>
 <div class="sub">新徐码 2023-01-15 码表 · <a href="../Rime/">本仓库的徐码方案</a>（词库版本 %s）· 只列简体字用得到的字根 · 由 工具/build_data.py 生成</div>
+<p id="scroll-hint" class="scroll-hint">键位固定排列。显示不全时，可横向滚动；键盘聚焦此图区后可用左右方向键。</p>
+<div class="keyboard-scroll" tabindex="0" role="region" aria-labelledby="chart-title" aria-describedby="scroll-hint"><div class="keyboard">
 %s
+</div></div>
 <div class="legend">
 <span class="z折">折区 A–D</span><span class="z横">横区 E–J</span><span class="z竖">竖区 K–O</span><span class="z撇">撇区 P–V</span><span class="z点">点区 W–Z</span><br>
-每个键从上到下：键名；首主根（小码 v）；第二主根（小码 u，同一行的形状都算同一个码）；副根，按常用程度从高到低排。<br>
+每个键从上到下：键名和分区；首主根（小码 v）；第二主根（小码 u，同一行的形状都算同一个码）；副根，按常用程度从高到低排。<br>
 <div class="j1n">键名右边的字是一简字：打这个键再按空格，出来的就是它。教案版沿用 forfudan 的一简，和官方码表、官方字根图上印的不完全相同。</div>
-字根后面的小字母是小码，<i class="x">红色</i>表示它不是读音的首字母；灰色小字是变形。没有独立字符的形状是照着例字描出来的，它在哪个字里见第二页。<br>
+字根后面的小字母是小码，<i class="x">红色粗体</i>表示它不是读音的首字母；灰色小字是变形。没有独立字符的形状是照着例字描出来的，它在哪个字里见第二页。<br>
 分区歌：折，丝耳女尸；横，王手石草木土；竖，日虫山目口；撇，竹鱼禾月人心金；点，宝火言水。　单笔画：横 Gu　竖 Ku　撇 Pu　点、捺 Wu　顺时针的折 Bu　逆时针的折 Cu。
 </div>
 </div>
@@ -1195,7 +1210,7 @@ i.x { color: var(--x-danger); font-weight: bold; }
 %s
 </div>
 </div>
-</body></html>
+</main></body></html>
 ''' % (version, '\n'.join(kb_rows), '\n'.join(cards))
     write(os.path.join(out, '数据', '字根图.html'), html)
 
@@ -1244,6 +1259,7 @@ i.x { color: var(--x-danger); font-weight: bold; }
                 split_svg(c, standalone=False), legend, hesc(c), full))
         write(os.path.join(out, '数据', '拆分图解.html'), '''<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>徐码拆分图解</title>
+<meta name="darkreader-lock">
 <link rel="stylesheet" href="../assets/theme.css"><script src="../assets/theme.js"></script>
 <style>
 body { margin: 0; padding: 16px clamp(12px, 3vw, 32px); color: var(--x-fg); background: var(--x-bg);
@@ -1264,9 +1280,9 @@ p { margin: 0 0 12px; color: var(--x-muted); max-width: 980px; }
 <header class="heading"><h1>徐码拆分图解</h1><div data-xuma-theme-switch></div></header>
 <p>%d 个字的拆分，一个字根一种颜色，颜色的先后就是字根的先后：%s。字下面依次是字根、这个字、全码。
 这些字包括第 6 课里容易拆错的常用字，和口诀主根句里用到的例字。按字频排列。由 工具/build_data.py 生成（词库版本 %s）。</p>
-<div class="g">
+<main class="g" aria-label="拆分示例">
 %s
-</div>
+</main>
 </body></html>
 ''' % (len(cells), '、'.join('<b style="color:var(--x-split-%d)">%s</b>' % (i, n) for i, n in enumerate(SPLIT_COLOR_NAMES, 1)),
        version, '\n'.join(cells)))

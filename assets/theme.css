@@ -1,0 +1,94 @@
+:root {
+  /* initial 触发 var() 的备选值；另一主题的空值不会输出颜色。打印总用浅色。 */
+  --x-light: initial;
+  --x-dark: ;
+  color-scheme: var(--x-light, light) var(--x-dark, dark);
+  --x-bg: var(--x-light, #fbfaf8) var(--x-dark, #0d0d0d);
+  --x-surface: var(--x-light, #fff) var(--x-dark, #1a1a1a);
+  --x-fg: var(--x-light, #262626) var(--x-dark, #cdcdcd);
+  --x-muted: var(--x-light, #5d5d5d) var(--x-dark, #a6a6a6);
+  --x-line: var(--x-light, #c8c6c2) var(--x-dark, #545454);
+  --x-accent: var(--x-light, #075f93) var(--x-dark, #83beda);
+  --x-accent-ink: var(--x-light, #fff) var(--x-dark, #111);
+  --x-ok: var(--x-light, #216a42) var(--x-dark, #8bcba2);
+  --x-danger: var(--x-light, #a5283e) var(--x-dark, #f3a4ad);
+  --x-code: var(--x-light, #efeeeb) var(--x-dark, #252525);
+  --x-hover: var(--x-light, #f3f1ee) var(--x-dark, #242424);
+  --x-select: var(--x-light, #e7e5e1) var(--x-dark, #323232);
+  --x-stroke: var(--x-light, #262626) var(--x-dark, #cdcdcd);
+  --x-stroke-rest: var(--x-light, #a4a4a4) var(--x-dark, #6f6f6f);
+  /* 折、横、竖、撇、点；横偏青，点偏紫，两区不靠亮度区分。 */
+  --x-zone-a: var(--x-light, #f7dddd) var(--x-dark, #402426);
+  --x-zone-b: var(--x-light, #d8eef3) var(--x-dark, #203b40);
+  --x-zone-c: var(--x-light, #e1efda) var(--x-dark, #263826);
+  --x-zone-d: var(--x-light, #faebd0) var(--x-dark, #43351e);
+  --x-zone-e: var(--x-light, #eee0f5) var(--x-dark, #402b47);
+  --x-zone-ink-a: var(--x-light, #8e2f38) var(--x-dark, #f1a9aa);
+  --x-zone-ink-b: var(--x-light, #125d71) var(--x-dark, #93d6e0);
+  --x-zone-ink-c: var(--x-light, #2b6437) var(--x-dark, #add599);
+  --x-zone-ink-d: var(--x-light, #7d4d12) var(--x-dark, #eac280);
+  --x-zone-ink-e: var(--x-light, #6b377e) var(--x-dark, #dcb7ee);
+  --x-split-1: var(--x-light, #af3143) var(--x-dark, #ed929d);
+  --x-split-2: var(--x-light, #08649a) var(--x-dark, #83c5ed);
+  --x-split-3: var(--x-light, #276d46) var(--x-dark, #8bd0a2);
+  --x-split-4: var(--x-light, #8a4e00) var(--x-dark, #eeb578);
+  --x-split-5: var(--x-light, #78388f) var(--x-dark, #cbabeb);
+  --x-split-6: var(--x-light, #5d5d5d) var(--x-dark, #aeaeae);
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  :root:not([data-xuma-theme="light"], [data-theme-recording]) { --x-light: ; --x-dark: initial; }
+}
+
+@media screen {
+  :root[data-xuma-theme="dark"]:not([data-theme-recording]) { --x-light: ; --x-dark: initial; }
+}
+
+.xuma-theme {
+  display: inline-flex;
+  gap: 2px;
+  width: max-content;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 2px;
+  border: 1px solid var(--x-line);
+  border-radius: 999px;
+  color: var(--x-muted);
+  background: var(--x-surface);
+  font: 600 13px/1.25 system-ui, sans-serif;
+}
+.xuma-theme legend, .xuma-theme input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.xuma-theme label > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 28px;
+  padding-inline: 7px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.xuma-theme label:hover > span { background: var(--x-hover); }
+.xuma-theme input:checked + span {
+  color: var(--x-accent);
+  border-color: currentColor;
+  background: var(--x-select);
+}
+.xuma-theme input:focus-visible + span { outline: 2px solid var(--x-accent); outline-offset: 2px; }
+
+@media (forced-colors: active) {
+  .xuma-theme input:checked + span { border-color: Highlight; }
+  .xuma-theme input:focus-visible + span { outline-color: Highlight; }
+}
+
+@media print {
+  [data-xuma-theme-switch] { display: none !important; }
+}
