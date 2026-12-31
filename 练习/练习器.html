@@ -4,17 +4,25 @@
 <meta charset="utf-8">
 <title>徐码练习器</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="darkreader-lock">
+<link rel="stylesheet" href="../assets/theme.css"><script src="../assets/theme.js"></script>
 <style>
-:root { --fg:#1f2328; --muted:#6e7781; --line:#d0d7de; --bg:#f6f8fa; --card:#fff; --ok:#1a7f37; --bad:#cf222e; --acc:#0969da;
-  --z折:#f6d8d8; --z横:#d8e8f8; --z竖:#d9f0d6; --z撇:#fbe8c4; --z点:#e7dcf6; }
+:root { --fg:var(--x-fg); --muted:var(--x-muted); --line:var(--x-line); --bg:var(--x-bg); --card:var(--x-surface);
+  --ok:var(--x-ok); --bad:var(--x-danger); --acc:var(--x-accent);
+  --z折:var(--x-zone-a); --z横:var(--x-zone-b); --z竖:var(--x-zone-c); --z撇:var(--x-zone-d); --z点:var(--x-zone-e);
+  --current:var(--x-light, #fff0bd) var(--x-dark, #504127);
+  --mistake:var(--x-light, #ffdedf) var(--x-dark, #512937); }
 * { box-sizing:border-box; }
 body { margin:0; color:var(--fg); background:var(--bg);
   font:16px/1.6 "Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC","SimSun-ExtB","SimSun-ExtG","Hanazono Mincho B",sans-serif; }
-header { background:var(--card); border-bottom:1px solid var(--line); padding:10px 20px; display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
+header { background:var(--card); border-bottom:1px solid var(--line); padding:10px 20px; display:flex; align-items:center; gap:10px 18px; flex-wrap:wrap; }
 header h1 { font-size:18px; margin:0; }
-header .ver { color:var(--muted); font-size:13px; margin-left:auto; }
-nav button { font:inherit; padding:6px 14px; border:1px solid var(--line); background:var(--card); border-radius:6px; cursor:pointer; margin-right:6px; }
-nav button.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+header .ver { color:var(--muted); font-size:13px; }
+header [data-xuma-theme-switch] { margin-inline-start:auto; }
+nav { display:flex; flex-wrap:wrap; gap:6px; }
+nav button { font:inherit; padding:6px 14px; border:1px solid var(--line); background:var(--card); color:var(--fg); border-radius:8px; cursor:pointer; }
+nav button.on { background:var(--x-light, var(--acc)) var(--x-dark, var(--x-select));
+  color:var(--x-light, var(--x-accent-ink)) var(--x-dark, var(--acc)); border-color:var(--acc); }
 main { max-width:1000px; margin:20px auto; padding:0 16px 60px; }
 section { display:none; }
 section.on { display:block; }
@@ -22,17 +30,17 @@ section.on { display:block; }
 .row { display:flex; gap:10px 18px; flex-wrap:wrap; align-items:center; }
 label { white-space:nowrap; }
 select, input[type=text], textarea, button { font:inherit; }
-button.act { padding:6px 16px; border:1px solid var(--acc); background:var(--acc); color:#fff; border-radius:6px; cursor:pointer; }
-button.sec { padding:6px 14px; border:1px solid var(--line); background:var(--card); border-radius:6px; cursor:pointer; }
+button.act { padding:6px 16px; border:1px solid var(--acc); background:var(--acc); color:var(--x-accent-ink); border-radius:6px; cursor:pointer; }
+button.sec { padding:6px 14px; border:1px solid var(--line); background:var(--card); color:var(--fg); border-radius:6px; cursor:pointer; }
 .muted { color:var(--muted); font-size:14px; }
 table { border-collapse:collapse; width:100%; font-size:15px; }
 th, td { border-bottom:1px solid var(--line); padding:5px 8px; text-align:left; vertical-align:top; }
 th { color:var(--muted); font-weight:normal; white-space:nowrap; }
 td.g { font-size:20px; white-space:nowrap; }
-code { font-family:Consolas,"Courier New",monospace; background:#eef1f4; padding:1px 5px; border-radius:4px; }
+code { font-family:Consolas,"Courier New",monospace; background:var(--x-code); padding:1px 5px; border-radius:4px; }
 /* 键位图 */
-.kb { display:flex; flex-direction:column; gap:6px; align-items:flex-start; }
-.kbrow { display:flex; gap:6px; }
+.kb { display:flex; flex-direction:column; gap:6px; align-items:flex-start; overflow-x:auto; padding:3px; }
+.kbrow { flex:none; display:flex; gap:6px; }
 .kbrow:nth-child(2) { margin-left:26px; }
 .kbrow:nth-child(3) { margin-left:60px; }
 .key { width:72px; height:72px; border:1px solid var(--line); border-radius:8px; cursor:pointer; padding:4px 7px; position:relative; user-select:none; }
@@ -51,16 +59,19 @@ code { font-family:Consolas,"Courier New",monospace; background:#eef1f4; padding
 #rq .ans.ok { color:var(--ok); }
 #rq .ans.bad { color:var(--bad); }
 #rq .fb { min-height:1.7em; font-size:17px; }
-.bar { height:6px; background:#e6eaef; border-radius:3px; overflow:hidden; }
+.bar { height:6px; background:var(--x-code); border-radius:3px; overflow:hidden; }
 .bar > div { height:100%; background:var(--acc); width:0; }
+/* 设置卡、操作按钮和题目／成绩卡之间使用相同的留白。 */
+#tab-root, #tab-type { --round-gap:12px; --round-button-height:42px; }
+.practice-options { margin-block-end:0; }
+.practice-actions { display:flex; justify-content:center; background:var(--bg); padding-block:var(--round-gap); }
+.practice-actions button { min-width:5em; min-height:var(--round-button-height); }
+.round-active .practice-actions { position:sticky; top:0; z-index:2; }
+#rcard, #tcard { scroll-margin-top:calc(var(--round-button-height) + 2 * var(--round-gap)); }
 /* 屏幕键盘：和实体键盘走同一个判题入口。 */
 .screen-pad { max-width:600px; margin:12px auto 0; }
 .screen-pad summary { color:var(--acc); cursor:pointer; padding:8px 0; }
 .pad-keys { display:grid; gap:5px; }
-.practice-actions { display:flex; align-items:center; background:var(--bg); padding:6px 0; margin-bottom:6px; }
-.practice-actions button { min-width:5em; min-height:42px; }
-.round-active .practice-actions { position:sticky; top:0; z-index:2; }
-#rcard, #tcard { scroll-margin-top:60px; }
 .pad-row { display:grid; grid-template-columns:repeat(var(--keys), minmax(0, 1fr)); gap:4px; }
 .pad-row[data-letters="9"] { margin-inline:5%; }
 .pad-row[data-letters="7"] { grid-template-columns:repeat(7, minmax(0, 1fr)) minmax(0, 1.3fr); margin-inline-start:15%; }
@@ -72,8 +83,8 @@ code { font-family:Consolas,"Courier New",monospace; background:#eef1f4; padding
 .pad-settings input[type=range] { width:min(185px, 100%); min-height:32px; accent-color:var(--acc); }
 .pad-settings .muted { margin:3px 0 0; }
 .pad-keys button { min-width:0; min-height:44px; padding:0; border:1px solid var(--line); border-radius:6px;
-  color:var(--fg); background:#f6f8fa; font-weight:600; cursor:pointer; touch-action:manipulation; user-select:none; }
-.pad-keys button:active { color:#fff; background:var(--acc); }
+  color:var(--fg); background:var(--bg); font-weight:600; cursor:pointer; touch-action:manipulation; user-select:none; }
+.pad-keys button:enabled:active { color:var(--x-accent-ink); background:var(--acc); }
 .pad-keys button:focus-visible, .screen-pad summary:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
 .pad-keys button:disabled { color:var(--muted); cursor:default; }
 .pad-keys button[data-key="Backspace"] { font-size:1.15em; }
@@ -82,6 +93,9 @@ code { font-family:Consolas,"Courier New",monospace; background:#eef1f4; padding
   .pad-row.space-row { --auto-width:30%; }
 }
 @media (max-width:600px) {
+  header { padding-inline:12px; }
+  header nav { order:1; width:100%; }
+  header nav button { padding-inline:9px; }
   main { padding-inline:8px; }
   .row label { max-width:100%; }
   .row select { max-width:calc(100vw - 92px); }
@@ -97,22 +111,22 @@ code { font-family:Consolas,"Courier New",monospace; background:#eef1f4; padding
 #ttext span { border-bottom:3px solid transparent; }
 #ttext .done { color:var(--ok); }
 #ttext .err { border-bottom-color:var(--bad); }
-#ttext .cur { background:#fff3bf; border-radius:4px; }
-#ttext .pun { color:#b3bac2; }
+#ttext .cur { background:var(--current); border-radius:4px; }
+#ttext .pun { color:var(--muted); }
 #tin { width:100%; font-size:22px; padding:8px 10px; border:2px solid var(--line); border-radius:6px; margin-top:10px; }
 #tin:focus { border-color:var(--acc); outline:none; }
 #thint { min-height:1.7em; font-size:18px; margin-top:8px; }
 .stats { display:flex; gap:26px; flex-wrap:wrap; font-size:15px; }
 .stats b { font-size:22px; display:block; }
 #tcode { display:none; font:34px Consolas,monospace; letter-spacing:8px; min-height:56px; padding:6px 12px; margin-top:10px;
-  border:2px solid var(--acc); border-radius:6px; background:#fff; }
+  border:2px solid var(--acc); border-radius:6px; background:var(--card); }
 #tcode .ph { font:16px/44px "Microsoft YaHei",sans-serif; letter-spacing:0; color:var(--muted); }
 .shape { vertical-align:middle; }
 .rc { font:13px Consolas,monospace; color:var(--acc); margin-left:2px; }
 .pass { color:var(--ok); font-weight:bold; }
 .todo { color:var(--muted); }
 .flash { animation:fl .35s; }
-@keyframes fl { from { background:#ffd7d5; } to { background:transparent; } }
+@keyframes fl { from { background:var(--mistake); } to { background:transparent; } }
 </style>
 </head>
 <body>
@@ -125,6 +139,7 @@ code { font-family:Consolas,"Courier New",monospace; background:#eef1f4; padding
     <button data-tab="log">成绩</button>
   </nav>
   <span class="ver" id="ver"></span>
+  <div data-xuma-theme-switch></div>
 </header>
 <main>
 
@@ -138,7 +153,7 @@ code { font-family:Consolas,"Courier New",monospace; background:#eef1f4; padding
 </section>
 
 <section id="tab-root">
-  <div class="card">
+  <div class="card practice-options">
     <div class="row">
       <span>批次：</span>
       <label><input type="checkbox" class="rb" value="1" checked> 第 1 批（主根）</label>
@@ -171,7 +186,7 @@ code { font-family:Consolas,"Courier New",monospace; background:#eef1f4; padding
 </section>
 
 <section id="tab-type">
-  <div class="card">
+  <div class="card practice-options">
     <div class="row">
       <label>内容：<select id="tset"></select></label>
       <label>每组：<select id="tlen"><option>20</option><option selected>50</option><option>100</option><option value="0">全部</option></select> 字</label>
@@ -247,13 +262,13 @@ const ZCOLOR = { '折': 'var(--z折)', '横': 'var(--z横)', '竖': 'var(--z竖)
 const cap = c => c[0].toUpperCase() + c.slice(1);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const isHan = c => /\p{Unified_Ideograph}|[\u3007\uF900-\uFAFF\u{2F800}-\u{2FA1F}]/u.test(c);
-// 没有独立字符的字根（花括号名字）和字符生僻的字根：照着例字把那几笔画出来，深色的是字根，浅色的是例字的其余部分
+// 没有独立字符或字符生僻的字根：用对比更强的笔画标出字根，其余笔画压淡。
 function shapeSvg(t, size) {
   const sh = D.shapes && D.shapes[t];
   if (!sh) return '';
   const on = new Set(sh.on.filter(x => typeof x === 'number'));
   return `<svg class="shape" viewBox="0 0 1024 1024" width="${size}" height="${size}"><g transform="scale(1,-1) translate(0,-900)">` +
-    sh.p.map((d, i) => `<path d="${d}" fill="${on.has(i) ? '#1f2328' : '#c9d1d9'}"/>`).join('') + '</g></svg>';
+    sh.p.map((d, i) => `<path d="${d}" fill="${on.has(i) ? 'var(--x-stroke)' : 'var(--x-stroke-rest)'}"/>`).join('') + '</g></svg>';
 }
 const tokHtml = (t, size) => shapeSvg(t, size) || esc(t);
 
@@ -319,7 +334,7 @@ function drawKey(k) {
     `<p>${esc(ki.f)}${ki.h ? '字母联想：' + esc(ki.h) + '。' : ''}</p>` +
     `<p>口诀：<b>${esc(ki.m)}</b> ‖ <b>${esc(ki.s)}</b></p>` +
     `<table><tr><th>码</th><th>字根</th><th>类别</th><th>说明</th><th>例字</th><th>批</th></tr>${rows}</table>` +
-    '<p class="muted">※ 表示小码不是读音首字母。没有独立字符或字符生僻的形状是画出来的：深色的几笔是字根，浅色的是它所在的例字。</p>';
+    '<p class="muted">※ 表示小码不是读音首字母。没有独立字符或字符生僻的形状是画出来的：醒目的几笔是字根，淡一些的是例字的其余笔画。</p>';
 }
 
 // ───────── 字根练习 ─────────
@@ -441,13 +456,13 @@ $('#rstart').onclick = () => {
 function rootPress(key) {
   if (!R || !$('#tab-root').classList.contains('on')) return false;
   if (key === 'Escape') { rootStop(); return true; }
-  if (R.wait === true) return true;
-  if (R.wait === 'key') {
-    if (key === 'Space' || key === 'Enter') rootNext();
-    return true;
+  const letter = /^[a-z]$/.test(key), confirm = key === 'Space' || key === 'Enter';
+  if (R.wait) {
+    if (R.wait === 'key' && confirm) rootNext();
+    return letter || confirm || key === 'Backspace';
   }
   if (key === 'Backspace') R.buf = R.buf.slice(0, -1);
-  else if (/^[a-z]$/.test(key)) R.buf += key;
+  else if (letter) R.buf += key;
   else return key === 'Space';
   $('#rans').textContent = R.buf ? cap(R.buf) : '';
   if (R.buf.length >= R.need) rootAnswer();
@@ -738,13 +753,13 @@ tin.addEventListener('keydown', e => {
 // ───────── 实体键盘与屏幕键盘 ─────────
 document.addEventListener('keydown', e => {
   if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]')) return;
+  if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable], [data-xuma-theme-switch]')) return;
   const key = e.code === 'Space' || e.key === ' ' ? 'Space' :
     /^Key[A-Z]$/.test(e.code) ? e.code[3].toLowerCase() :
     /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : e.key;
-  // Tab 移到键盘按钮后，保留浏览器的空格／回车激活，不当作练习键。
+  // 保留浏览器对按钮和折叠区标题的空格／回车操作，不当作练习键。
   if ((key === 'Space' || key === 'Enter') && e.target instanceof Element
-      && e.target.closest('.screen-pad button, .screen-pad summary, .practice-actions button')) return;
+      && e.target.closest('button, summary')) return;
   if (rootPress(key) || codePress(key)) e.preventDefault();
 });
 
